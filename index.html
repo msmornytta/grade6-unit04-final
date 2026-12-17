@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grade 6 – Unit 4: My Neighbourhood | Interactive Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 55%, #f8fafc 100%);
+      color: #0f172a;
+      min-height: 100vh;
+    }
+    .word-token {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 0 2px;
+      margin: 0 -1px;
+      transition: background-color 0.14s ease, color 0.14s ease;
+      display: inline;
+    }
+    .word-token:hover {
+      background-color: #fef08a;
+      color: #0f172a;
+      text-decoration: underline;
+      text-decoration-color: #eab308;
+      text-underline-offset: 2px;
+    }
+    .word-lookup-off .word-token:hover {
+      background-color: transparent;
+      text-decoration: none;
+      color: inherit;
+    }
+    .u-target {
+      text-decoration: underline;
+      text-decoration-thickness: 2.5px;
+      text-decoration-color: #e11d48;
+      color: #be123c;
+      font-weight: 700;
+      text-underline-offset: 3px;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in { animation: popIn 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .streak-pop { animation: pulseBadge 0.35s ease; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .option-card { transition: all 0.15s ease; }
+    .option-card:hover { transform: translateY(-1px); }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- STICKY TOP HEADER -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-indigo-100 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 flex items-center justify-center text-white font-extrabold shadow-sm text-sm">U4</div>
+        <div class="leading-tight">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900">Grade 6 · Unit 4: <span class="text-indigo-600">My Neighbourhood</span></h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">British English (en-GB) · Click any word for Audio, IPA, VN &amp; Phrase Meaning</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="wordModeBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100">
+          <span id="wordModeDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="wordModeLabel">Word Click: ON</span>
+        </button>
+        <button id="sfxBtn" class="p-1.5 px-2.5 rounded-full text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm">
+          🔊 SFX
+        </button>
+        <div class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-bold shadow-sm">
+          <span>⭐</span> <span id="xpCount">0</span> <span class="opacity-80 font-medium">XP</span>
+        </div>
+        <div id="streakBadge" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold shadow-sm">
+          <span>🔥</span> <span id="streakCount">0</span>
+        </div>
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+          <span>✅</span> <span id="overallCorrect">0</span>/<span id="overallTotal">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-4 flex gap-5 items-start">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-[62px] left-0 z-30 h-[calc(100vh-66px)] w-72 shrink-0 bg-white/95 backdrop-blur-md lg:bg-white rounded-none lg:rounded-2xl border-r lg:border border-indigo-100 shadow-lg lg:shadow-sm p-3.5 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Free Section Menu</span>
+        <button id="closeSidebarBtn" class="lg:hidden text-slate-400 hover:text-slate-700 text-lg font-bold px-2">×</button>
+      </div>
+      <nav id="navList" class="space-y-1.5"></nav>
+      <div class="mt-5 p-3 rounded-xl bg-gradient-to-br from-indigo-50 to-teal-50 border border-indigo-100 text-xs text-slate-600 space-y-1.5">
+        <div class="font-bold text-indigo-800">💡 How to play</div>
+        <p>• Jump to <b>any section</b> freely in any order.</p>
+        <p>• Click <b>every word</b> to hear British English audio, IPA, VN meaning &amp; <b>phrase meaning</b>.</p>
+        <p>• Press <b>Check Answer</b> to earn <b>+10 XP</b> &amp; read full bilingual explanations.</p>
+      </div>
+    </aside>
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/30 z-20 hidden lg:hidden"></div>
+
+    <!-- CONTENT -->
+    <main class="flex-1 min-w-0 pb-20">
+      <div id="sectionHeader" class="mb-4"></div>
+      <div id="contentArea" class="space-y-4"></div>
+    </main>
+  </div>
+
+  <!-- FLOATING WORD & PHRASE POPOVER -->
+  <div id="wordPopup" class="fixed z-50 hidden pop-in max-w-[330px] w-[calc(100vw-24px)] bg-white rounded-2xl shadow-2xl border border-indigo-200 overflow-hidden">
+    <div class="bg-gradient-to-r from-indigo-600 to-teal-500 px-3.5 py-2 flex items-center justify-between text-white">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="popWord" class="font-extrabold text-base truncate">word</span>
+        <span id="popPos" class="text-[10px] font-semibold uppercase bg-white/25 px-1.5 py-0.5 rounded-full shrink-0">n</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="popSpeakBtn" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/35 transition text-[11px] font-bold flex items-center gap-1" title="Hear Word (en-GB)">
+          🔊 Word
+        </button>
+        <button id="popCloseBtn" class="p-1 rounded-lg hover:bg-white/20 text-white font-bold text-sm leading-none px-1.5">✕</button>
+      </div>
+    </div>
+    <div class="p-3.5 space-y-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[10px] font-bold text-slate-400 uppercase">IPA (UK)</span>
+        <span id="popIpa" class="font-mono text-sm font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">/wɜːd/</span>
+      </div>
+      <div>
+        <span class="text-[10px] font-bold text-slate-400 uppercase block">Nghĩa tiếng Việt</span>
+        <p id="popVn" class="text-sm font-semibold text-slate-800 leading-snug">từ</p>
+      </div>
+      <div id="popNote" class="text-[11px] text-slate-500 italic hidden"></div>
+      <!-- PHRASE BOX -->
+      <div id="popPhraseBox" class="hidden mt-1 p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-extrabold uppercase tracking-wide text-amber-700">🔗 In Phrase / Collocation</span>
+          <button id="popSpeakPhraseBtn" class="px-2 py-0.5 rounded-md bg-amber-200/80 hover:bg-amber-300 text-amber-900 text-[10px] font-bold transition">🔊 Hear Phrase</button>
+        </div>
+        <div id="popPhraseText" class="text-xs font-extrabold text-amber-950"></div>
+        <div id="popPhraseIpa" class="font-mono text-[11px] text-amber-700"></div>
+        <div id="popPhraseVn" class="text-xs font-semibold text-slate-800"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pop-in"></div>
+
+<script>
+/* ============================================================================
+   1. PHRASE & COLLOCATION DICTIONARY (Longest match checked first!)
+============================================================================ */
+const PHRASE_DICT = [
+  { p: "take the second turning on the right", ipa: "/teɪk ðə ˈsekənd ˈtɜːnɪŋ ɒn ðə raɪt/", vn: "rẽ ở lối rẽ thứ hai bên phải" },
+  { p: "take the second turning on the left", ipa: "/teɪk ðə ˈsekənd ˈtɜːnɪŋ ɒn ðə left/", vn: "rẽ ở lối rẽ thứ hai bên trái" },
+  { p: "take the second turning", ipa: "/teɪk ðə ˈsekənd ˈtɜːnɪŋ/", vn: "rẽ ở lối rẽ thứ hai" },
+  { p: "corner of the street", ipa: "/ˈkɔːnər əv ðə striːt/", vn: "góc đường, góc phố" },
+  { p: "in comparison to", ipa: "/ɪn kəmˈpærɪsən tuː/", vn: "so sánh với" },
+  { p: "would you mind", ipa: "/wʊd juː maɪnd/", vn: "bạn có phiền không (+ V-ing)" },
+  { p: "pay a visit to", ipa: "/peɪ ə ˈvɪzɪt tuː/", vn: "ghé thăm (địa điểm nào đó)" },
+  { p: "on the corner", ipa: "/ɒn ðə ˈkɔːnə/", vn: "ở góc đường" },
+  { p: "in front of", ipa: "/ɪn frʌnt əv/", vn: "ở phía trước của" },
+  { p: "in memory of", ipa: "/ɪn ˈmeməri əv/", vn: "để tưởng nhớ đến" },
+  { p: "at the moment", ipa: "/æt ðə ˈməʊmənt/", vn: "vào lúc này, hiện tại" },
+  { p: "go straight ahead", ipa: "/ɡəʊ streɪt əˈhed/", vn: "đi thẳng về phía trước" },
+  { p: "go straight on", ipa: "/ɡəʊ streɪt ɒn/", vn: "đi thẳng" },
+  { p: "go straight", ipa: "/ɡəʊ streɪt/", vn: "đi thẳng" },
+  { p: "go past", ipa: "/ɡəʊ pɑːst/", vn: "đi ngang qua" },
+  { p: "get up", ipa: "/ɡet ʌp/", vn: "thức dậy" },
+  { p: "art gallery", ipa: "/ɑːt ˈɡæləri/", vn: "phòng triển lãm nghệ thuật" },
+  { p: "antique shop", ipa: "/ænˈtiːk ʃɒp/", vn: "cửa hàng đồ cổ" },
+  { p: "railway station", ipa: "/ˈreɪlweɪ ˈsteɪʃən/", vn: "nhà ga xe lửa" },
+  { p: "post office", ipa: "/ˈpəʊst ˌɒfɪs/", vn: "bưu điện" },
+  { p: "bus stop", ipa: "/ˈbʌs stɒp/", vn: "trạm xe buýt" },
+  { p: "traffic lights", ipa: "/ˈtræfɪk laɪts/", vn: "đèn giao thông" },
+  { p: "grocery store", ipa: "/ˈɡrəʊsəri stɔː/", vn: "cửa hàng tạp hóa" },
+  { p: "shopping mall", ipa: "/ˈʃɒpɪŋ mɔːl/", vn: "trung tâm mua sắm" },
+  { p: "horse riding", ipa: "/ˈhɔːs ˌraɪdɪŋ/", vn: "môn cưỡi ngựa" },
+  { p: "as well as", ipa: "/əz wel əz/", vn: "cũng như là" },
+  { p: "one another", ipa: "/wʌn əˈnʌðə/", vn: "lẫn nhau, với nhau" },
+  { p: "on the right", ipa: "/ɒn ðə raɪt/", vn: "ở bên phải" },
+  { p: "on the left", ipa: "/ɒn ðə left/", vn: "ở bên trái" },
+  { p: "next to", ipa: "/nekst tuː/", vn: "bên cạnh, kế bên" },
+  { p: "look after", ipa: "/lʊk ˈɑːftə/", vn: "chăm sóc, trông nom" },
+  { p: "look for", ipa: "/lʊk fɔː/", vn: "tìm kiếm" },
+  { p: "far away", ipa: "/fɑːr əˈweɪ/", vn: "xa xôi, cách xa" },
+  { p: "come up", ipa: "/kʌm ʌp/", vn: "mọc lên, nảy mầm, xuất hiện" },
+  { p: "shall we", ipa: "/ʃæl wiː/", vn: "chúng ta cùng ... nhé?" },
+  { p: "how about", ipa: "/haʊ əˈbaʊt/", vn: "thế còn ... thì sao? (+ V-ing)" },
+  { p: "work in a factory", ipa: "/wɜːk ɪn ə ˈfæktəri/", vn: "làm việc trong nhà máy" },
+  { p: "keen on", ipa: "/kiːn ɒn/", vn: "hào hứng, thích thú về" },
+  { p: "interested in", ipa: "/ˈɪntrəstɪd ɪn/", vn: "quan tâm, thích thú về" },
+  { p: "good at", ipa: "/ɡʊd æt/", vn: "giỏi về (môn/kỹ năng)" },
+  { p: "agree with", ipa: "/əˈɡriː wɪð/", vn: "đồng ý với (ai đó)" },
+  { p: "belong to", ipa: "/bɪˈlɒŋ tuː/", vn: "thuộc về" },
+  { p: "turn left", ipa: "/tɜːn left/", vn: "rẽ trái" },
+  { p: "turn right", ipa: "/tɜːn raɪt/", vn: "rẽ phải" },
+  { p: "in general", ipa: "/ɪn ˈdʒenərəl/", vn: "nhìn chung" },
+  { p: "by train", ipa: "/baɪ treɪn/", vn: "bằng tàu hỏa" },
+  { p: "by bus", ipa: "/baɪ bʌs/", vn: "bằng xe buýt" },
+  { p: "by bike", ipa: "/baɪ baɪk/", vn: "bằng xe đạp" },
+  { p: "by car", ipa: "/baɪ kɑː/", vn: "bằng xe ô tô" },
+  { p: "on foot", ipa: "/ɒn fʊt/", vn: "đi bộ" },
+  { p: "go jogging", ipa: "/ɡəʊ ˈdʒɒɡɪŋ/", vn: "đi chạy bộ" },
+  { p: "go swimming", ipa: "/ɡəʊ ˈswɪmɪŋ/", vn: "đi bơi" },
+  { p: "excuse me", ipa: "/ɪkˈskjuːz miː/", vn: "xin lỗi (khi hỏi đường/làm phiền)" },
+  { p: "you're welcome", ipa: "/jɔː ˈwelkəm/", vn: "không có chi" },
+  { p: "solar system", ipa: "/ˈsəʊlə ˈsɪstəm/", vn: "hệ Mặt Trời" },
+  { p: "hard-working", ipa: "/ˌhɑːdˈwɜːkɪŋ/", vn: "chăm chỉ" }
+].sort((a, b) => b.p.length - a.p.length);
+
+/* ============================================================================
+   2. BRITISH ENGLISH DICTIONARY (word: [ipa, pos, vn])
+============================================================================ */
+const WORD_DICT = {
+  // Unit 4 Core Vocabulary & Theory
+  "neighbourhood": ["/ˈneɪbəhʊd/", "n", "khu phố, vùng lân cận"],
+  "neighborhood": ["/ˈneɪbəhʊd/", "n", "khu phố, vùng lân cận (Anh-Mỹ)"],
+  "art": ["/ɑːt/", "n", "nghệ thuật"],
+  "gallery": ["/ˈɡæləri/", "n", "phòng triển lãm"],
+  "antique": ["/ænˈtiːk/", "n/adj", "đồ cổ; cổ kính"],
+  "shop": ["/ʃɒp/", "n/v", "cửa hàng; mua sắm"],
+  "busy": ["/ˈbɪzi/", "adj", "bận rộn, nhộn nhịp, náo nhiệt"],
+  "cathedral": ["/kəˈθiːdrəl/", "n", "nhà thờ lớn"],
+  "cross": ["/krɒs/", "v", "đi ngang qua, băng qua"],
+  "crowd": ["/kraʊd/", "n", "đám đông"],
+  "crowded": ["/ˈkraʊdɪd/", "adj", "đông đúc"],
+  "uncrowded": ["/ʌnˈkraʊdɪd/", "adj", "không đông đúc, vắng vẻ"],
+  "convenient": ["/kənˈviːniənt/", "adj", "thuận tiện, thuận lợi"],
+  "convenience": ["/kənˈviːniəns/", "n", "sự tiện lợi"],
+  "inconvenient": ["/ˌɪnkənˈviːniənt/", "adj", "bất tiện, phiền phức"],
+  "inconvenience": ["/ˌɪnkənˈviːniəns/", "n", "sự bất tiện"],
+  "dislike": ["/dɪsˈlaɪk/", "v", "không thích, ghét"],
+  "excite": ["/ɪkˈsaɪt/", "v", "làm phấn khích"],
+  "excited": ["/ɪkˈsaɪtɪd/", "adj", "cảm thấy phấn khích"],
+  "exciting": ["/ɪkˈsaɪtɪŋ/", "adj", "thú vị, lý thú"],
+  "famous": ["/ˈfeɪməs/", "adj", "nổi tiếng"],
+  "faraway": ["/ˈfɑːrəweɪ/", "adj", "xa xôi, xa"],
+  "finally": ["/ˈfaɪnəli/", "adv", "cuối cùng"],
+  "modern": ["/ˈmɒdən/", "adj", "hiện đại"],
+  "modernize": ["/ˈmɒdənaɪz/", "v", "hiện đại hóa"],
+  "modernisation": ["/ˌmɒdənaɪˈzeɪʃən/", "n", "sự hiện đại hóa"],
+  "narrow": ["/ˈnærəʊ/", "adj", "chật hẹp"],
+  "outdoor": ["/ˈaʊtdɔː/", "adj", "ngoài trời"],
+  "outdoors": ["/ˌaʊtˈdɔːz/", "adv", "ở ngoài trời"],
+  "polluted": ["/pəˈluːtɪd/", "adj", "bị ô nhiễm"],
+  "pollution": ["/pəˈluːʃən/", "n", "sự ô nhiễm"],
+  "pollutant": ["/pəˈluːtənt/", "n", "chất ô nhiễm"],
+  "pollute": ["/pəˈluːt/", "v", "làm ô nhiễm"],
+  "railway": ["/ˈreɪlweɪ/", "n", "đường sắt"],
+  "station": ["/ˈsteɪʃən/", "n", "nhà ga, trạm"],
+  "sandy": ["/ˈsændi/", "adj", "có cát, phủ cát"],
+  "square": ["/skweə/", "n", "quảng trường"],
+  "suburb": ["/ˈsʌbɜːb/", "n", "khu vực ngoại ô"],
+  "turning": ["/ˈtɜːnɪŋ/", "n", "chỗ ngoặt, lối rẽ"],
+  "workshop": ["/ˈwɜːkʃɒp/", "n", "phân xưởng, xưởng sửa chữa"],
+  "temple": ["/ˈtempəl/", "n", "ngôi đền, miếu"],
+  "palace": ["/ˈpælɪs/", "n", "cung điện, lâu đài"],
+  "museum": ["/mjuːˈziːəm/", "n", "bảo tàng"],
+  "memorial": ["/məˈmɔːriəl/", "n", "đài tưởng niệm"],
+  // Phonetics words
+  "ship": ["/ʃɪp/", "n", "con tàu thủy"],
+  "sheep": ["/ʃiːp/", "n", "con cừu"],
+  "chick": ["/tʃɪk/", "n", "gà con"],
+  "click": ["/klɪk/", "v/n", "nhấp chuột"],
+  "meet": ["/miːt/", "v", "gặp gỡ"],
+  "seat": ["/siːt/", "n", "chỗ ngồi"],
+  "neat": ["/niːt/", "adj", "gọn gàng, ngăn nắp"],
+  "village": ["/ˈvɪlɪdʒ/", "n", "ngôi làng"],
+  "cottage": ["/ˈkɒtɪdʒ/", "n", "nhà tranh, nhà nhỏ"],
+  "begin": ["/bɪˈɡɪn/", "v", "bắt đầu"],
+  "become": ["/bɪˈkʌm/", "v", "trở nên"],
+  "win": ["/wɪn/", "v", "chiến thắng"],
+  "miss": ["/mɪs/", "v", "nhớ, bỏ lỡ"],
+  "build": ["/bɪld/", "v", "xây dựng"],
+  "guilt": ["/ɡɪlt/", "n", "tội lỗi"],
+  "scene": ["/siːn/", "n", "phong cảnh, cảnh quay"],
+  "complete": ["/kəmˈpliːt/", "v/adj", "hoàn thành; hoàn toàn"],
+  "tea": ["/tiː/", "n", "trà"],
+  "meal": ["/miːl/", "n", "bữa ăn"],
+  "three": ["/θriː/", "num", "số 3"],
+  "see": ["/siː/", "v", "nhìn thấy"],
+  "receive": ["/rɪˈsiːv/", "v", "nhận được"],
+  "ceiling": ["/ˈsiːlɪŋ/", "n", "trần nhà"],
+  "grief": ["/ɡriːf/", "n", "nỗi buồn đau"],
+  "chief": ["/tʃiːf/", "n", "người đứng đầu"],
+  "historic": ["/hɪˈstɒrɪk/", "adj", "thuộc lịch sử, cổ kính"],
+  "historical": ["/hɪˈstɒrɪkəl/", "adj", "thuộc về lịch sử"],
+  "history": ["/ˈhɪstəri/", "n", "lịch sử"],
+  "keep": ["/kiːp/", "v", "giữ, duy trì"],
+  "peaceful": ["/ˈpiːsfʊl/", "adj", "yên bình"],
+  "think": ["/θɪŋk/", "v", "suy nghĩ"],
+  "cinema": ["/ˈsɪnəmə/", "n", "rạp chiếu phim"],
+  "building": ["/ˈbɪldɪŋ/", "n", "tòa nhà"],
+  "street": ["/striːt/", "n", "con đường, phố"],
+  "cheap": ["/tʃiːp/", "adj", "rẻ"],
+  "delicious": ["/dɪˈlɪʃəs/", "adj", "ngon miệng"],
+  "slim": ["/slɪm/", "adj", "thon thả, mảnh khảnh"],
+  "different": ["/ˈdɪfrənt/", "adj", "khác biệt"],
+  "beach": ["/biːtʃ/", "n", "bãi biển"],
+  "evening": ["/ˈiːvnɪŋ/", "n", "buổi tối"],
+  "seafood": ["/ˈsiːfuːd/", "n", "hải sản"],
+  "city": ["/ˈsɪti/", "n", "thành phố"],
+  "live": ["/lɪv/", "v", "sống"],
+  "wide": ["/waɪd/", "adj", "rộng"],
+  "bicycle": ["/ˈbaɪsɪkəl/", "n", "xe đạp"],
+  "feet": ["/fiːt/", "n", "đôi bàn chân"],
+  "near": ["/nɪə/", "prep/adj", "gần"],
+  "team": ["/tiːm/", "n", "đội, nhóm"],
+  "terrible": ["/ˈterəbəl/", "adj", "tồi tệ, kinh khủng"],
+  "great": ["/ɡreɪt/", "adj", "tuyệt vời, lớn"],
+  "heat": ["/hiːt/", "n", "sức nóng, nhiệt"],
+  "cheek": ["/tʃiːk/", "n", "má"],
+  "expensive": ["/ɪkˈspensɪv/", "adj", "đắt tiền"],
+  "office": ["/ˈɒfɪs/", "n", "văn phòng"],
+  "renew": ["/rɪˈnjuː/", "v", "làm mới"],
+  "pea": ["/piː/", "n", "hạt đậu"],
+  "key": ["/kiː/", "n", "chìa khóa"],
+  "wig": ["/wɪɡ/", "n", "tóc giả"],
+  "grin": ["/ɡrɪn/", "v/n", "cười toe toét"],
+  "fish": ["/fɪʃ/", "n", "con cá"],
+  "fleece": ["/fliːs/", "n", "lông cừu"],
+  "return": ["/rɪˈtɜːn/", "v", "quay trở lại"],
+  "machine": ["/məˈʃiːn/", "n", "máy móc"],
+  "shortage": ["/ˈʃɔːtɪdʒ/", "n", "sự thiếu hụt"],
+  "cede": ["/siːd/", "v", "nhượng lại"],
+  "remind": ["/rɪˈmaɪnd/", "v", "nhắc nhở"],
+  "secede": ["/sɪˈsiːd/", "v", "ly khai"],
+  "baggage": ["/ˈbæɡɪdʒ/", "n", "hành lý"],
+  "breathe": ["/briːð/", "v", "hít thở"],
+  "courage": ["/ˈkʌrɪdʒ/", "n", "lòng dũng cảm"],
+  "damage": ["/ˈdæmɪdʒ/", "v/n", "làm hại; thiệt hại"],
+  "reorganize": ["/ˌriːˈɔːɡənaɪz/", "v", "tổ chức lại"],
+  "benzene": ["/ˈbenziːn/", "n", "benzen"],
+  "kerosene": ["/ˈkerəsiːn/", "n", "dầu hỏa"],
+  "vietnamese": ["/ˌvjetnəˈmiːz/", "n/adj", "tiếng/người Việt Nam"],
+  "luggage": ["/ˈlʌɡɪdʒ/", "n", "hành lý"],
+  "message": ["/ˈmesɪdʒ/", "n", "tin nhắn"],
+  "creature": ["/ˈkriːtʃə/", "n", "sinh vật"],
+  "voyage": ["/ˈvɔɪɪdʒ/", "n", "chuyến hải trình"],
+  "easy": ["/ˈiːzi/", "adj", "dễ dàng"],
+  "represent": ["/ˌreprɪˈzent/", "v", "đại diện"],
+  "passage": ["/ˈpæsɪdʒ/", "n", "đoạn văn, lối đi"],
+  "film": ["/fɪlm/", "n", "bộ phim"],
+  "nice": ["/naɪs/", "adj", "đẹp, tử tế"],
+  "police": ["/pəˈliːs/", "n", "cảnh sát"],
+  "big": ["/bɪɡ/", "adj", "to, lớn"],
+  "quite": ["/kwaɪt/", "adv", "khá là"],
+  "sleepy": ["/ˈsliːpi/", "adj", "buồn ngủ"],
+  "heavy": ["/ˈhevi/", "adj", "nặng"],
+  "sea": ["/siː/", "n", "biển"],
+  "noisy": ["/ˈnɔɪzi/", "adj", "ồn ào"],
+  "house": ["/haʊs/", "n", "ngôi nhà"],
+  "post": ["/pəʊst/", "n/v", "bưu điện; gửi"],
+  "tin": ["/tɪn/", "n", "hộp thiếc"],
+  "teen": ["/tiːn/", "n", "tuổi thiếu niên"],
+  "milk": ["/mɪlk/", "n", "sữa"],
+  "leave": ["/liːv/", "v", "rời đi"],
+  "sit": ["/sɪt/", "v", "ngồi"],
+  "read": ["/riːd/", "v", "đọc"],
+  "river": ["/ˈrɪvə/", "n", "dòng sông"],
+  "difficult": ["/ˈdɪfɪkəlt/", "adj", "khó khăn"],
+  "thing": ["/θɪŋ/", "n", "đồ vật, điều"],
+  "picture": ["/ˈpɪktʃə/", "n", "bức tranh, bức ảnh"],
+  "ticket": ["/ˈtɪkɪt/", "n", "tấm vé"],
+  "litter": ["/ˈlɪtə/", "n/v", "rác; xả rác"],
+  "teach": ["/tiːtʃ/", "v", "dạy học"],
+  "heart": ["/hɑːt/", "n", "trái tim"],
+  "peach": ["/piːtʃ/", "n", "quả đào"],
+  "business": ["/ˈbɪznəs/", "n", "kinh doanh"],
+  "bus": ["/bʌs/", "n", "xe buýt"],
+  "number": ["/ˈnʌmbə/", "n", "con số"],
+  "study": ["/ˈstʌdi/", "v/n", "học tập"],
+  "football": ["/ˈfʊtbɔːl/", "n", "bóng đá"],
+  "compare": ["/kəmˈpeə/", "v", "so sánh"],
+  "table": ["/ˈteɪbəl/", "n", "cái bàn"],
+  "cleaning": ["/ˈkliːnɪŋ/", "n", "việc dọn dẹp"],
+  "duty": ["/ˈdjuːti/", "n", "bổn phận, nhiệm vụ"],
+  "beauty": ["/ˈbjuːti/", "n", "vẻ đẹp"],
+  // Common adjectives & comparatives
+  "intelligent": ["/ɪnˈtelɪdʒənt/", "adj", "thông minh"],
+  "old": ["/əʊld/", "adj", "già, cũ"],
+  "older": ["/ˈəʊldə/", "adj", "già hơn, cũ hơn"],
+  "elder": ["/ˈeldə/", "adj", "lớn tuổi hơn (trong gia đình)"],
+  "large": ["/lɑːdʒ/", "adj", "rộng lớn"],
+  "larger": ["/ˈlɑːdʒə/", "adj", "rộng lớn hơn"],
+  "colourful": ["/ˈkʌləfʊl/", "adj", "đầy màu sắc"],
+  "colorful": ["/ˈkʌləfʊl/", "adj", "đầy màu sắc"],
+  "quiet": ["/ˈkwaɪət/", "adj", "yên tĩnh"],
+  "quieter": ["/ˈkwaɪətə/", "adj", "yên tĩnh hơn"],
+  "boring": ["/ˈbɔːrɪŋ/", "adj", "nhàm chán"],
+  "bigger": ["/ˈbɪɡə/", "adj", "to hơn, lớn hơn"],
+  "biggest": ["/ˈbɪɡɪst/", "adj", "lớn nhất"],
+  "bad": ["/bæd/", "adj", "tệ, xấu"],
+  "worse": ["/wɜːs/", "adj", "tệ hơn"],
+  "worst": ["/wɜːst/", "adj", "tệ nhất"],
+  "beautiful": ["/ˈbjuːtɪfʊl/", "adj", "xinh đẹp"],
+  "beautifully": ["/ˈbjuːtɪfʊli/", "adv", "một cách hay/đẹp"],
+  "good": ["/ɡʊd/", "adj", "tốt, giỏi"],
+  "better": ["/ˈbetə/", "adj", "tốt hơn"],
+  "best": ["/best/", "adj", "tốt nhất"],
+  "cheaper": ["/ˈtʃiːpə/", "adj", "rẻ hơn"],
+  "interesting": ["/ˈɪntrəstɪŋ/", "adj", "thú vị"],
+  "comfortable": ["/ˈkʌmftəbəl/", "adj", "thoải mái"],
+  "comfortably": ["/ˈkʌmftəbli/", "adv", "một cách thoải mái"],
+  "natural": ["/ˈnætʃərəl/", "adj", "tự nhiên"],
+  "memorable": ["/ˈmemərəbəl/", "adj", "đáng nhớ"],
+  "funny": ["/ˈfʌni/", "adj", "vui tính, hài hước"],
+  "funnier": ["/ˈfʌniə/", "adj", "vui tính hơn"],
+  "dangerous": ["/ˈdeɪndʒərəs/", "adj", "nguy hiểm"],
+  "safe": ["/seɪf/", "adj", "an toàn"],
+  "safer": ["/ˈseɪfə/", "adj", "an toàn hơn"],
+  "hot": ["/hɒt/", "adj", "nóng"],
+  "hotter": ["/ˈhɒtə/", "adj", "nóng hơn"],
+  "far": ["/fɑː/", "adj/adv", "xa"],
+  "farther": ["/ˈfɑːðə/", "adj/adv", "xa hơn (khoảng cách)"],
+  "further": ["/ˈfɜːðə/", "adj/adv", "xa hơn / thêm nữa"],
+  "long": ["/lɒŋ/", "adj", "dài"],
+  "longer": ["/ˈlɒŋɡə/", "adj", "dài hơn"],
+  "crazy": ["/ˈkreɪzi/", "adj", "điên rồ"],
+  "crazier": ["/ˈkreɪziə/", "adj", "điên rồ hơn"],
+  "slow": ["/sləʊ/", "adj", "chậm"],
+  "slower": ["/ˈsləʊə/", "adj", "chậm hơn"],
+  "slowly": ["/ˈsləʊli/", "adv", "một cách chậm rãi"],
+  "few": ["/fjuː/", "det", "ít (đếm được)"],
+  "fewer": ["/ˈfjuːə/", "det", "ít hơn (đếm được)"],
+  "little": ["/ˈlɪtəl/", "det", "ít (không đếm được)"],
+  "less": ["/les/", "det", "ít hơn"],
+  "attractive": ["/əˈtræktɪv/", "adj", "hấp dẫn"],
+  "responsible": ["/rɪˈspɒnsəbəl/", "adj", "có trách nhiệm"],
+  "noisier": ["/ˈnɔɪziə/", "adj", "ồn ào hơn"],
+  "easier": ["/ˈiːziə/", "adj", "dễ hơn"],
+  "hard": ["/hɑːd/", "adj/adv", "chăm chỉ; khó"],
+  "harder": ["/ˈhɑːdə/", "adj", "khó hơn"],
+  "handsome": ["/ˈhænsəm/", "adj", "đẹp trai"],
+  "tidy": ["/ˈtaɪdi/", "adj", "gọn gàng"],
+  "tidiest": ["/ˈtaɪdiɪst/", "adj", "gọn gàng nhất"],
+  "narrower": ["/ˈnærəʊə/", "adj", "hẹp hơn"],
+  "carefully": ["/ˈkeəfʊli/", "adv", "một cách cẩn thận"],
+  "cold": ["/kəʊld/", "adj", "lạnh"],
+  "colder": ["/ˈkəʊldə/", "adj", "lạnh hơn"],
+  "coldest": ["/ˈkəʊldɪst/", "adj", "lạnh nhất"],
+  "smaller": ["/ˈsmɔːlə/", "adj", "nhỏ hơn"],
+  "shorter": ["/ˈʃɔːtə/", "adj", "thấp hơn, ngắn hơn"],
+  "tall": ["/tɔːl/", "adj", "cao"],
+  "taller": ["/ˈtɔːlə/", "adj", "cao hơn"],
+  "thin": ["/θɪn/", "adj", "gầy, mỏng"],
+  "thinner": ["/ˈθɪnə/", "adj", "gầy hơn"],
+  "fat": ["/fæt/", "adj", "béo, mập"],
+  "fatter": ["/ˈfætə/", "adj", "béo hơn"],
+  "happy": ["/ˈhæpi/", "adj", "vui vẻ"],
+  "happier": ["/ˈhæpiə/", "adj", "vui vẻ hơn"],
+  "pretty": ["/ˈprɪti/", "adj", "xinh xắn"],
+  "prettier": ["/ˈprɪtiə/", "adj", "xinh xắn hơn"],
+  "angry": ["/ˈæŋɡri/", "adj", "tức giận"],
+  "late": ["/leɪt/", "adj/adv", "muộn, trễ"],
+  "perfect": ["/ˈpɜːfɪkt/", "adj", "hoàn hảo"],
+  "evil": ["/ˈiːvəl/", "adj", "độc ác"],
+  "clean": ["/kliːn/", "adj/v", "sạch sẽ; dọn sạch"],
+  "talkative": ["/ˈtɔːkətɪv/", "adj", "nói nhiều"],
+  "fantastic": ["/fænˈtæstɪk/", "adj", "tuyệt vời"],
+  "fast": ["/fɑːst/", "adj/adv", "nhanh"],
+  "valuable": ["/ˈvæljʊbəl/", "adj", "có giá trị"],
+  "lucky": ["/ˈlʌki/", "adj", "may mắn"],
+  "useful": ["/ˈjuːsfʊl/", "adj", "hữu ích"],
+  "complicated": ["/ˈkɒmplɪkeɪtɪd/", "adj", "phức tạp"],
+  "fresh": ["/freʃ/", "adj", "tươi mát, trong lành"],
+  "sweet": ["/swiːt/", "adj", "ngọt ngào"],
+  "economical": ["/ˌiːkəˈnɒmɪkəl/", "adj", "tiết kiệm"],
+  "friendly": ["/ˈfrendli/", "adj", "thân thiện"],
+  "helpful": ["/ˈhelpfʊl/", "adj", "hay giúp đỡ, hữu ích"],
+  "young": ["/jʌŋ/", "adj", "trẻ"],
+  "youngest": ["/ˈjʌŋɡɪst/", "adj", "trẻ nhất"],
+  "healthy": ["/ˈhelθi/", "adj", "khỏe mạnh"],
+  "strong": ["/strɒŋ/", "adj", "khỏe, mạnh"],
+  "popular": ["/ˈpɒpjʊlə/", "adj", "phổ biến"],
+  "important": ["/ɪmˈpɔːtənt/", "adj", "quan trọng"],
+  "wet": ["/wet/", "adj", "ẩm ướt, nhiều mưa"],
+  "cool": ["/kuːl/", "adj", "mát mẻ"],
+  "high": ["/haɪ/", "adj", "cao"],
+  // Extra nouns, verbs & function words
+  "apartment": ["/əˈpɑːtmənt/", "n", "căn hộ"],
+  "bakery": ["/ˈbeɪkəri/", "n", "tiệm bánh"],
+  "bookstore": ["/ˈbʊkstɔː/", "n", "hiệu sách"],
+  "restaurant": ["/ˈrestərɒnt/", "n", "nhà hàng"],
+  "park": ["/pɑːk/", "n", "công viên"],
+  "school": ["/skuːl/", "n", "trường học"],
+  "hospital": ["/ˈhɒspɪtəl/", "n", "bệnh viện"],
+  "market": ["/ˈmɑːkɪt/", "n", "chợ"],
+  "supermarket": ["/ˈsuːpəmɑːkɪt/", "n", "siêu thị"],
+  "factory": ["/ˈfæktəri/", "n", "nhà máy"],
+  "library": ["/ˈlaɪbrəri/", "n", "thư viện"],
+  "hotel": ["/həʊˈtel/", "n", "khách sạn"],
+  "bank": ["/bæŋk/", "n", "ngân hàng"],
+  "chemist's": ["/ˈkemɪsts/", "n", "hiệu thuốc"],
+  "grocer's": ["/ˈɡrəʊsəz/", "n", "tiệm tạp hóa"],
+  "crossroads": ["/ˈkrɒsrəʊdz/", "n", "ngã tư"],
+  "roundabout": ["/ˈraʊndəbaʊt/", "n", "bùng binh, vòng xoay"],
+  "exit": ["/ˈeksɪt/", "n", "lối ra"],
+  "way": ["/weɪ/", "n", "đường đi, cách"],
+  "map": ["/mæp/", "n", "bản đồ"],
+  "town": ["/taʊn/", "n", "thị trấn"],
+  "country": ["/ˈkʌntri/", "n", "nông thôn; đất nước"],
+  "countryside": ["/ˈkʌntrisaɪd/", "n", "vùng nông thôn"],
+  "weather": ["/ˈweðə/", "n", "thời tiết"],
+  "autumn": ["/ˈɔːtəm/", "n", "mùa thu"],
+  "summer": ["/ˈsʌmə/", "n", "mùa hè"],
+  "winter": ["/ˈwɪntə/", "n", "mùa đông"],
+  "holiday": ["/ˈhɒlədeɪ/", "n", "kỳ nghỉ"],
+  "vacation": ["/vəˈkeɪʃən/", "n", "kỳ nghỉ"],
+  "mountain": ["/ˈmaʊntɪn/", "n", "ngọn núi"],
+  "hill": ["/hɪl/", "n", "ngọn đồi"],
+  "lake": ["/leɪk/", "n", "cái hồ"],
+  "bridge": ["/brɪdʒ/", "n", "cây cầu"],
+  "garden": ["/ˈɡɑːdən/", "n", "khu vườn"],
+  "gardening": ["/ˈɡɑːdnɪŋ/", "n", "làm vườn"],
+  "flower": ["/ˈflaʊə/", "n", "bông hoa"],
+  "vegetable": ["/ˈvedʒtəbəl/", "n", "rau củ"],
+  "nature": ["/ˈneɪtʃə/", "n", "thiên nhiên"],
+  "air": ["/eə/", "n", "không khí"],
+  "smoke": ["/sməʊk/", "n", "khói"],
+  "noise": ["/nɔɪz/", "n", "tiếng ồn"],
+  "hurry": ["/ˈhʌri/", "n/v", "sự vội vã; nhanh lên"],
+  "reward": ["/rɪˈwɔːd/", "n", "phần thưởng"],
+  "secret": ["/ˈsiːkrət/", "n", "bí mật"],
+  "advantage": ["/ədˈvɑːntɪdʒ/", "n", "lợi thế, ưu điểm"],
+  "area": ["/ˈeəriə/", "n", "khu vực, diện tích"],
+  "population": ["/ˌpɒpjʊˈleɪʃən/", "n", "dân số"],
+  "europe": ["/ˈjʊərəp/", "n", "Châu Âu"],
+  "instructor": ["/ɪnˈstrʌktə/", "n", "người hướng dẫn"],
+  "aquarium": ["/əˈkweəriəm/", "n", "thủy cung"],
+  "shark": ["/ʃɑːk/", "n", "cá mập"],
+  "zoo": ["/zuː/", "n", "sở thú"],
+  "violin": ["/ˌvaɪəˈlɪn/", "n", "đàn vĩ cầm"],
+  "piano": ["/piˈænəʊ/", "n", "đàn dương cầm"],
+  "chess": ["/tʃes/", "n", "cờ vua"],
+  "homework": ["/ˈhəʊmwɜːk/", "n", "bài tập về nhà"],
+  "housework": ["/ˈhaʊswɜːk/", "n", "việc nhà"],
+  "uniform": ["/ˈjuːnɪfɔːm/", "n", "đồng phục"],
+  "sugar": ["/ˈʃʊɡə/", "n", "đường"],
+  "sandwich": ["/ˈsænwɪtʃ/", "n", "bánh mì kẹp"],
+  "juice": ["/dʒuːs/", "n", "nước ép"],
+  "lemon": ["/ˈlemən/", "n", "quả chanh"],
+  "chocolate": ["/ˈtʃɒklət/", "n", "sô-cô-la"],
+  "trousers": ["/ˈtraʊzəz/", "n", "quần dài"],
+  "jacket": ["/ˈdʒækɪt/", "n", "áo khoác"],
+  "sweater": ["/ˈswetə/", "n", "áo len"],
+  "shirt": ["/ʃɜːt/", "n", "áo sơ mi"],
+  "dress": ["/dres/", "n", "váy liền"],
+  "socks": ["/sɒks/", "n", "tất, vớ"],
+  "shoes": ["/ʃuːz/", "n", "giày"],
+  "boots": ["/buːts/", "n", "ủng, bốt"],
+  "plane": ["/pleɪn/", "n", "máy bay"],
+  "boat": ["/bəʊt/", "n", "con thuyền"],
+  "train": ["/treɪn/", "n", "tàu hỏa"],
+  "motorbike": ["/ˈməʊtəbaɪk/", "n", "xe máy"],
+  "taxi": ["/ˈtæksi/", "n", "xe taxi"],
+  "airport": ["/ˈeəpɔːt/", "n", "sân bay"],
+  "car": ["/kɑː/", "n", "xe ô tô"],
+  "window": ["/ˈwɪndəʊ/", "n", "cửa sổ"],
+  "bedroom": ["/ˈbedrʊm/", "n", "phòng ngủ"],
+  "kitchen": ["/ˈkɪtʃɪn/", "n", "nhà bếp"],
+  "dictionary": ["/ˈdɪkʃənəri/", "n", "từ điển"],
+  "exercise": ["/ˈeksəsaɪz/", "n", "bài tập"],
+  "question": ["/ˈkwestʃən/", "n", "câu hỏi"],
+  "result": ["/rɪˈzʌlt/", "n", "kết quả"],
+  "competition": ["/ˌkɒmpəˈtɪʃən/", "n", "cuộc thi"],
+  "medicine": ["/ˈmedsɪn/", "n", "thuốc"],
+  "soap": ["/səʊp/", "n", "xà phòng"],
+  "stamp": ["/stæmp/", "n", "tem thư"],
+  "letter": ["/ˈletə/", "n", "bức thư"],
+  "painting": ["/ˈpeɪntɪŋ/", "n", "bức tranh"],
+  "soldier": ["/ˈsəʊldʒə/", "n", "người lính"],
+  "war": ["/wɔː/", "n", "chiến tranh"],
+  // Core function words
+  "the": ["/ðə/", "art", "mạo từ xác định"],
+  "a": ["/ə/", "art", "một"],
+  "an": ["/æn/", "art", "một (trước nguyên âm)"],
+  "is": ["/ɪz/", "v", "là, thì, ở"],
+  "are": ["/ɑː/", "v", "là, thì, ở (số nhiều)"],
+  "am": ["/æm/", "v", "là, thì, ở (ngôi I)"],
+  "was": ["/wɒz/", "v", "đã là (quá khứ số ít)"],
+  "were": ["/wɜː/", "v", "đã là (quá khứ số nhiều)"],
+  "be": ["/biː/", "v", "là, thì, ở"],
+  "been": ["/biːn/", "v", "đã từng là"],
+  "have": ["/hæv/", "v", "có"],
+  "has": ["/hæz/", "v", "có (số ít)"],
+  "had": ["/hæd/", "v", "đã có"],
+  "do": ["/duː/", "v", "làm"],
+  "does": ["/dʌz/", "v", "làm (số ít)"],
+  "did": ["/dɪd/", "v", "đã làm"],
+  "can": ["/kæn/", "modal", "có thể"],
+  "could": ["/kʊd/", "modal", "có thể (lịch sự/QK)"],
+  "will": ["/wɪl/", "modal", "sẽ"],
+  "would": ["/wʊd/", "modal", "sẽ, muốn"],
+  "shall": ["/ʃæl/", "modal", "sẽ (đề nghị)"],
+  "should": ["/ʃʊd/", "modal", "nên"],
+  "may": ["/meɪ/", "modal", "có thể"],
+  "in": ["/ɪn/", "prep", "trong, ở"],
+  "on": ["/ɒn/", "prep", "trên, vào"],
+  "at": ["/æt/", "prep", "tại, lúc"],
+  "to": ["/tuː/", "prep", "đến, tới, để"],
+  "for": ["/fɔː/", "prep", "cho, khoảng"],
+  "of": ["/ɒv/", "prep", "của"],
+  "with": ["/wɪð/", "prep", "với"],
+  "from": ["/frɒm/", "prep", "từ"],
+  "by": ["/baɪ/", "prep", "bởi, bằng"],
+  "about": ["/əˈbaʊt/", "prep", "về, khoảng"],
+  "between": ["/bɪˈtwiːn/", "prep", "ở giữa (2)"],
+  "among": ["/əˈmʌŋ/", "prep", "ở giữa (nhiều)"],
+  "opposite": ["/ˈɒpəzɪt/", "prep", "đối diện"],
+  "than": ["/ðæn/", "conj", "hơn (so sánh hơn)"],
+  "then": ["/ðen/", "adv", "sau đó, tiếp theo"],
+  "first": ["/fɜːst/", "adv/ord", "đầu tiên"],
+  "second": ["/ˈsekənd/", "ord", "thứ hai"],
+  "and": ["/ænd/", "conj", "và"],
+  "but": ["/bʌt/", "conj", "nhưng"],
+  "or": ["/ɔː/", "conj", "hoặc"],
+  "so": ["/səʊ/", "conj", "vì vậy"],
+  "because": ["/bɪˈkɒz/", "conj", "bởi vì"],
+  "although": ["/ɔːlˈðəʊ/", "conj", "mặc dù"],
+  "as": ["/æz/", "prep/conj", "như, bằng"],
+  "well": ["/wel/", "adv", "tốt, giỏi"],
+  "very": ["/ˈveri/", "adv", "rất"],
+  "much": ["/mʌtʃ/", "det/adv", "nhiều"],
+  "many": ["/ˈmeni/", "det", "nhiều (đếm được)"],
+  "more": ["/mɔː/", "det/adv", "nhiều hơn"],
+  "most": ["/məʊst/", "det/adv", "nhất"],
+  "some": ["/sʌm/", "det", "một vài, một ít"],
+  "any": ["/ˈeni/", "det", "bất kỳ"],
+  "this": ["/ðɪs/", "det", "này"],
+  "that": ["/ðæt/", "det", "đó"],
+  "these": ["/ðiːz/", "det", "những... này"],
+  "those": ["/ðəʊz/", "det", "những... đó"],
+  "there": ["/ðeə/", "adv", "ở đó"],
+  "here": ["/hɪə/", "adv", "ở đây"],
+  "now": ["/naʊ/", "adv", "bây giờ"],
+  "today": ["/təˈdeɪ/", "adv/n", "hôm nay"],
+  "yesterday": ["/ˈjestədeɪ/", "adv/n", "hôm qua"],
+  "tomorrow": ["/təˈmɒrəʊ/", "adv/n", "ngày mai"],
+  "always": ["/ˈɔːlweɪz/", "adv", "luôn luôn"],
+  "often": ["/ˈɒfən/", "adv", "thường xuyên"],
+  "usually": ["/ˈjuːʒuəli/", "adv", "thường lệ"],
+  "never": ["/ˈnevə/", "adv", "không bao giờ"],
+  "still": ["/stɪl/", "adv", "vẫn"],
+  "even": ["/ˈiːvən/", "adv", "thậm chí"],
+  "also": ["/ˈɔːlsəʊ/", "adv", "cũng"],
+  "i": ["/aɪ/", "pron", "tôi"],
+  "you": ["/juː/", "pron", "bạn"],
+  "he": ["/hiː/", "pron", "anh ấy"],
+  "she": ["/ʃiː/", "pron", "cô ấy"],
+  "it": ["/ɪt/", "pron", "nó"],
+  "we": ["/wiː/", "pron", "chúng ta"],
+  "they": ["/ðeɪ/", "pron", "họ, chúng"],
+  "my": ["/maɪ/", "det", "của tôi"],
+  "your": ["/jɔː/", "det", "của bạn"],
+  "his": ["/hɪz/", "det", "của anh ấy"],
+  "her": ["/hɜː/", "det/pron", "của cô ấy / cô ấy"],
+  "its": ["/ɪts/", "det", "của nó"],
+  "our": ["/aʊə/", "det", "của chúng ta"],
+  "their": ["/ðeə/", "det", "của họ"],
+  "me": ["/miː/", "pron", "tôi (tân ngữ)"],
+  "him": ["/hɪm/", "pron", "anh ấy (tân ngữ)"],
+  "them": ["/ðem/", "pron", "họ (tân ngữ)"],
+  "us": ["/ʌs/", "pron", "chúng ta (tân ngữ)"],
+  "who": ["/huː/", "pron", "ai"],
+  "which": ["/wɪtʃ/", "pron", "cái nào"],
+  "what": ["/wɒt/", "pron", "cái gì"],
+  "where": ["/weə/", "adv", "ở đâu"],
+  "when": ["/wen/", "adv", "khi nào"],
+  "why": ["/waɪ/", "adv", "tại sao"],
+  "how": ["/haʊ/", "adv", "như thế nào"],
+  "not": ["/nɒt/", "adv", "không"],
+  "no": ["/nəʊ/", "det/adv", "không"],
+  "yes": ["/jes/", "adv", "vâng, có"],
+  "please": ["/pliːz/", "int", "làm ơn"],
+  "thank": ["/θæŋk/", "v", "cảm ơn"],
+  "welcome": ["/ˈwelkəm/", "adj/v", "chào đón"],
+  "straight": ["/streɪt/", "adv/adj", "thẳng"],
+  "ahead": ["/əˈhed/", "adv", "về phía trước"],
+  "left": ["/left/", "n/adj", "bên trái"],
+  "right": ["/raɪt/", "n/adj", "bên phải"],
+  "take": ["/teɪk/", "v", "lấy, rẽ (lối rẽ)"],
+  "turn": ["/tɜːn/", "v", "rẽ, quay"],
+  "tell": ["/tel/", "v", "nói, chỉ (đường)"],
+  "show": ["/ʃəʊ/", "v", "chỉ, cho xem"],
+  "walk": ["/wɔːk/", "v", "đi bộ"],
+  "drive": ["/draɪv/", "v", "lái xe"],
+  "go": ["/ɡəʊ/", "v", "đi"],
+  "come": ["/kʌm/", "v", "đến"],
+  "buy": ["/baɪ/", "v", "mua"],
+  "send": ["/send/", "v", "gửi"],
+  "sleep": ["/sliːp/", "v", "ngủ"],
+  "write": ["/raɪt/", "v", "viết"],
+  "play": ["/pleɪ/", "v", "chơi"],
+  "work": ["/wɜːk/", "v/n", "làm việc; công việc"],
+  "help": ["/help/", "v/n", "giúp đỡ"],
+  "enjoy": ["/ɪnˈdʒɔɪ/", "v", "thích thú"],
+  "prefer": ["/prɪˈfɜː/", "v", "thích hơn"],
+  "rent": ["/rent/", "v", "thuê"],
+  "spend": ["/spend/", "v", "dành (thời gian)"],
+  "start": ["/stɑːt/", "v", "bắt đầu"],
+  "last": ["/lɑːst/", "v/adj", "kéo dài; cuối cùng"],
+  "stand": ["/stænd/", "v", "đứng"],
+  "wear": ["/weə/", "v", "mặc, đội"],
+  "feel": ["/fiːl/", "v", "cảm thấy"],
+  "say": ["/seɪ/", "v", "nói"],
+  "speak": ["/spiːk/", "v", "nói (ngôn ngữ)"],
+  "talk": ["/tɔːk/", "v", "nói chuyện"],
+  "ask": ["/ɑːsk/", "v", "hỏi"],
+  "agree": ["/əˈɡriː/", "v", "đồng ý"],
+  "belong": ["/bɪˈlɒŋ/", "v", "thuộc về"],
+  "sing": ["/sɪŋ/", "v", "hát"],
+  "dance": ["/dɑːns/", "v", "nhảy, khiêu vũ"],
+  "run": ["/rʌn/", "v", "chạy"],
+  "swim": ["/swɪm/", "v", "bơi"],
+  "own": ["/əʊn/", "v/adj", "sở hữu; riêng"],
+  // Additional Function Words, Adverbs, Numbers & Connectors
+  "being": ["/ˈbiːɪŋ/", "v-ing", "đang là, việc là"],
+  "might": ["/maɪt/", "modal", "có thể (khả năng thấp)"],
+  "must": ["/mʌst/", "modal", "phải"],
+  "into": ["/ˈɪntuː/", "prep", "vào trong"],
+  "over": ["/ˈəʊvə/", "prep/adv", "qua, phía trên, hơn"],
+  "after": ["/ˈɑːftə/", "prep/conj", "sau khi"],
+  "before": ["/bɪˈfɔː/", "prep/conj", "trước khi"],
+  "up": ["/ʌp/", "adv/prep", "lên"],
+  "down": ["/daʊn/", "adv/prep", "xuống"],
+  "out": ["/aʊt/", "adv/prep", "ra ngoài"],
+  "off": ["/ɒf/", "adv/prep", "tắt, rời khỏi"],
+  "through": ["/θruː/", "prep", "xuyên qua"],
+  "past": ["/pɑːst/", "prep/n", "đi qua; quá khứ"],
+  "across": ["/əˈkrɒs/", "prep", "băng qua"],
+  "along": ["/əˈlɒŋ/", "prep", "dọc theo"],
+  "around": ["/əˈraʊnd/", "prep/adv", "xung quanh"],
+  "if": ["/ɪf/", "conj", "nếu"],
+  "while": ["/waɪl/", "conj", "trong khi"],
+  "mine": ["/maɪn/", "pron", "của tôi (đại từ sở hữu)"],
+  "yours": ["/jɔːz/", "pron", "của bạn (đại từ sở hữu)"],
+  "hers": ["/hɜːz/", "pron", "của cô ấy (đại từ sở hữu)"],
+  "ours": ["/ˈaʊəz/", "pron", "của chúng ta (đại từ sở hữu)"],
+  "theirs": ["/ðeəz/", "pron", "của họ (đại từ sở hữu)"],
+  "too": ["/tuː/", "adv", "cũng; quá"],
+  "really": ["/ˈrɪəli/", "adv", "thực sự"],
+  "every": ["/ˈevri/", "det", "mọi, mỗi"],
+  "each": ["/iːtʃ/", "det", "mỗi"],
+  "all": ["/ɔːl/", "det/pron", "tất cả"],
+  "both": ["/bəʊθ/", "det/pron", "cả hai"],
+  "other": ["/ˈʌðə/", "det/adj", "khác"],
+  "another": ["/əˈnʌðə/", "det/pron", "một cái khác"],
+  "others": ["/ˈʌðəz/", "pron", "những người/vật khác"],
+  "sometimes": ["/ˈsʌmtaɪmz/", "adv", "thỉnh thoảng"],
+  "currently": ["/ˈkʌrəntli/", "adv", "hiện tại"],
+  "already": ["/ɔːlˈredi/", "adv", "đã... rồi"],
+  "just": ["/dʒʌst/", "adv", "vừa mới, chỉ"],
+  "only": ["/ˈəʊnli/", "adv/adj", "chỉ; duy nhất"],
+  "sorry": ["/ˈsɒri/", "adj", "xin lỗi"],
+  "excuse": ["/ɪkˈskjuːz/", "v", "xin lỗi, thứ lỗi"],
+  "bye": ["/baɪ/", "int", "tạm biệt"],
+  "hello": ["/həˈləʊ/", "int", "xin chào"],
+  "hi": ["/haɪ/", "int", "chào bạn"],
+  "oh": ["/əʊ/", "int", "ồ, ôi"],
+  "one": ["/wʌn/", "num", "số một, một cái"],
+  "two": ["/tuː/", "num", "số hai"],
+  "ten": ["/ten/", "num", "số mười"],
+  "twenty": ["/ˈtwenti/", "num", "hai mươi"],
+  "forty": ["/ˈfɔːti/", "num", "bốn mươi"],
+  "hundred": ["/ˈhʌndrəd/", "num", "một trăm"],
+  "years": ["/jɪəz/", "n", "những năm"],
+  "year": ["/jɪə/", "n", "năm"],
+  "day": ["/deɪ/", "n", "ngày"],
+  "days": ["/deɪz/", "n", "những ngày"],
+  "morning": ["/ˈmɔːnɪŋ/", "n", "buổi sáng"],
+  "afternoon": ["/ˌɑːftəˈnuːn/", "n", "buổi chiều"],
+  "night": ["/naɪt/", "n", "ban đêm"],
+  "weekend": ["/ˌwiːkˈend/", "n", "cuối tuần"],
+  "month": ["/mʌnθ/", "n", "tháng"],
+  "months": ["/mʌnθs/", "n", "những tháng"],
+  "time": ["/taɪm/", "n", "thời gian"],
+  "free": ["/friː/", "adj", "rảnh rỗi, miễn phí"],
+  "life": ["/laɪf/", "n", "cuộc sống"],
+  "people": ["/ˈpiːpəl/", "n", "mọi người, người dân"],
+  "person": ["/ˈpɜːsən/", "n", "một người"],
+  "child": ["/tʃaɪld/", "n", "đứa trẻ"],
+  "children": ["/ˈtʃɪldrən/", "n", "những đứa trẻ"],
+  "man": ["/mæn/", "n", "người đàn ông"],
+  "woman": ["/ˈwʊmən/", "n", "người phụ nữ"],
+  "friend": ["/frend/", "n", "người bạn"],
+  "friends": ["/frendz/", "n", "những người bạn"],
+  "sister": ["/ˈsɪstə/", "n", "chị/em gái"],
+  "brother": ["/ˈbrɒðə/", "n", "anh/em trai"],
+  "father": ["/ˈfɑːðə/", "n", "bố, cha"],
+  "dad": ["/dæd/", "n", "bố"],
+  "mother": ["/ˈmʌðə/", "n", "mẹ"],
+  "mum": ["/mʌm/", "n", "mẹ (Anh-Anh)"],
+  "parents": ["/ˈpeərənts/", "n", "bố mẹ"],
+  "uncle": ["/ˈʌŋkəl/", "n", "chú, bác, cậu"],
+  "husband": ["/ˈhʌzbənd/", "n", "người chồng"],
+  "wife": ["/waɪf/", "n", "người vợ"],
+  "student": ["/ˈstjuːdənt/", "n", "học sinh, sinh viên"],
+  "teacher": ["/ˈtiːtʃə/", "n", "giáo viên"],
+  "doctor": ["/ˈdɒktə/", "n", "bác sĩ"],
+  "singer": ["/ˈsɪŋə/", "n", "ca sĩ"],
+  "tourist": ["/ˈtʊərɪst/", "n", "khách du lịch"],
+  "world": ["/wɜːld/", "n", "thế giới"],
+  "place": ["/pleɪs/", "n", "địa điểm, nơi chốn"],
+  "places": ["/ˈpleɪsɪz/", "n", "những địa điểm"],
+  "outside": ["/ˌaʊtˈsaɪd/", "prep/adv", "bên ngoài"],
+  "inside": ["/ˌɪnˈsaɪd/", "prep/adv", "bên trong"],
+  "nearby": ["/ˌnɪəˈbaɪ/", "adv/adj", "gần đây, gần đó"],
+  "behind": ["/bɪˈhaɪnd/", "prep", "ở phía sau"],
+  "side": ["/saɪd/", "n", "bên cạnh, phía"],
+  "quick": ["/kwɪk/", "adj", "nhanh"],
+  "prepare": ["/prɪˈpeə/", "v", "chuẩn bị"],
+  "satisfied": ["/ˈsætɪsfaɪd/", "adj", "hài lòng"],
+  "socialise": ["/ˈsəʊʃəlaɪz/", "v", "giao lưu, hòa nhập"],
+  "wonderful": ["/ˈwʌndəfʊl/", "adj", "tuyệt vời"],
+  "lovely": ["/ˈlʌvli/", "adj", "đáng yêu, dễ thương"],
+  "surf": ["/sɜːf/", "v", "lướt sóng"],
+  "surfing": ["/ˈsɜːfɪŋ/", "n", "môn lướt sóng"],
+  "kayaking": ["/ˈkaɪækɪŋ/", "n", "chèo thuyền kayak"],
+  "climbing": ["/ˈklaɪmɪŋ/", "n", "leo núi"],
+  "jumping": ["/ˈdʒʌmpɪŋ/", "n", "nhảy"],
+  "activity": ["/ækˈtɪvəti/", "n", "hoạt động"],
+  "activities": ["/ækˈtɪvətiz/", "n", "các hoạt động"],
+  "special": ["/ˈspeʃəl/", "adj", "đặc biệt"],
+  "animal": ["/ˈænɪməl/", "n", "động vật"],
+  "animals": ["/ˈænɪməlz/", "n", "các loài động vật"],
+  "care": ["/keə/", "n/v", "sự chăm sóc; quan tâm"],
+  "problem": ["/ˈprɒbləm/", "n", "vấn đề"],
+  "theater": ["/ˈθɪətə/", "n", "nhà hát, rạp hát (Anh-Mỹ)"],
+  "theatre": ["/ˈθɪətə/", "n", "nhà hát, rạp hát (Anh-Anh)"],
+  "flat": ["/flæt/", "n", "căn hộ (Anh-Anh)"],
+  "costs": ["/kɒsts/", "v", "có giá là, tốn"],
+  "money": ["/ˈmʌni/", "n", "tiền bạc"],
+  "rest": ["/rest/", "v/n", "nghỉ ngơi"],
+  "digging": ["/ˈdɪɡɪŋ/", "v-ing", "đang đào đất"],
+  "planting": ["/ˈplɑːntɪŋ/", "v-ing", "đang trồng cây"],
+  "watering": ["/ˈwɔːtərɪŋ/", "v-ing", "đang tưới nước"],
+  "needed": ["/ˈniːdɪd/", "v-ed", "cần thiết"],
+  "shared": ["/ʃeəd/", "v-ed", "đã chia sẻ"],
+  "nature": ["/ˈneɪtʃə/", "n", "thiên nhiên"],
+  "urban": ["/ˈɜːbən/", "adj", "thuộc đô thị"],
+  "avoid": ["/əˈvɔɪd/", "v", "tránh"],
+  "traffic": ["/ˈtræfɪk/", "n", "giao thông"],
+  "jam": ["/dʒæm/", "n", "sự ùn tắc"],
+  "catch": ["/kætʃ/", "v", "bắt (xe buýt/tàu)"],
+  "reach": ["/riːtʃ/", "v", "đến, tới nơi"],
+  "movie": ["/ˈmuːvi/", "n", "bộ phim"],
+  "fun": ["/fʌn/", "n/adj", "niềm vui; vui nhộn"],
+  "need": ["/niːd/", "v", "cần"],
+  "shop": ["/ʃɒp/", "n/v", "cửa hàng; mua sắm"],
+  "lots": ["/lɒts/", "pron", "rất nhiều (lots of)"],
+  "tree": ["/triː/", "n", "cái cây"],
+  "trees": ["/triːz/", "n", "những cái cây"],
+  "flowers": ["/ˈflaʊəz/", "n", "những bông hoa"],
+  "asked": ["/ɑːskt/", "v-ed", "đã hỏi"],
+  "say": ["/seɪ/", "v", "nói"],
+  "says": ["/sez/", "v", "nói, ghi rằng"],
+  "look": ["/lʊk/", "v", "nhìn, trông có vẻ"],
+  "looks": ["/lʊks/", "v", "trông có vẻ"],
+  "expect": ["/ɪkˈspekt/", "v", "mong đợi"],
+  "expected": ["/ɪkˈspektɪd/", "v-ed", "đã mong đợi"],
+  "built": ["/bɪlt/", "v-ed", "được xây dựng"],
+  "died": ["/daɪd/", "v-ed", "đã hy sinh, đã mất"],
+  "regarded": ["/rɪˈɡɑːdɪd/", "v-ed", "được coi là"],
+  "arrives": ["/əˈraɪvz/", "v", "đến, tới"],
+  "shown": ["/ʃəʊn/", "v-pp", "được trưng bày"],
+  "lost": ["/lɒst/", "v-pp", "bị mất (giảm cân)"],
+  "weight": ["/weɪt/", "n", "cân nặng"],
+  "keen": ["/kiːn/", "adj", "hào hứng, thích"],
+  "studies": ["/ˈstʌdiz/", "n", "việc học hành"],
+  "noise": ["/nɔɪz/", "n", "tiếng ồn"],
+  "usual": ["/ˈjuːʒuəl/", "adj", "thường lệ, bình thường"],
+  "hardly": ["/ˈhɑːdli/", "adv", "hầu như không"],
+  "ever": ["/ˈevə/", "adv", "từng, bao giờ"],
+  "surprisingly": ["/səˈpraɪzɪŋli/", "adv", "một cách đáng ngạc nhiên"],
+  "currently": ["/ˈkʌrəntli/", "adv", "hiện tại"],
+  "mark": ["/mɑːk/", "n", "điểm số"],
+  "before": ["/bɪˈfɔː/", "adv/prep", "trước đây"],
+  "originally": ["/əˈrɪdʒənəli/", "adv", "ban đầu"],
+  "thought": ["/θɔːt/", "v-ed", "đã nghĩ"],
+  "owner": ["/ˈəʊnə/", "n", "chủ sở hữu"],
+  "torture": ["/ˈtɔːtʃə/", "n", "sự tra tấn"],
+  "comparison": ["/kəmˈpærɪsən/", "n", "sự so sánh"],
+  "abroad": ["/əˈbrɔːd/", "adv", "ở nước ngoài"],
+  "travelling": ["/ˈtrævəlɪŋ/", "v-ing", "việc đi du lịch"],
+  "covered": ["/ˈkʌvəd/", "adj", "được che phủ (Cầu Chùa)"],
+  "japanese": ["/ˌdʒæpəˈniːz/", "adj/n", "thuộc Nhật Bản"],
+  "italian": ["/ɪˈtæliən/", "adj/n", "thuộc nước Ý"],
+  "french": ["/frentʃ/", "adj/n", "thuộc nước Pháp"],
+  "english": ["/ˈɪŋɡlɪʃ/", "adj/n", "tiếng Anh, nước Anh"],
+  "american": ["/əˈmerɪkən/", "adj/n", "thuộc nước Mỹ"],
+  "chinese": ["/ˌtʃaɪˈniːz/", "adj/n", "tiếng Trung, người Trung Quốc"],
+  "national": ["/ˈnæʃənəl/", "adj", "quốc gia"],
+  "nearest": ["/ˈnɪərɪst/", "adj", "gần nhất"],
+  "looking": ["/ˈlʊkɪŋ/", "v-ing", "đang tìm kiếm"],
+  "tired": ["/ˈtaɪəd/", "adj", "mệt mỏi"],
+  "lying": ["/ˈlaɪɪŋ/", "v-ing", "đang nằm"],
+  "bed": ["/bed/", "n", "cái giường"],
+  "extremely": ["/ɪkˈstriːmli/", "adv", "cực kỳ"],
+  "candy": ["/ˈkændi/", "n", "kẹo"],
+  "radio": ["/ˈreɪdiəʊ/", "n", "đài phát thanh"],
+  "television": ["/ˈtelɪvɪʒən/", "n", "ti vi"],
+  "tomatoes": ["/təˈmɑːtəʊz/", "n", "những quả cà chua"],
+  "apples": ["/ˈæpəlz/", "n", "những quả táo"],
+  "farm": ["/fɑːm/", "n", "trang trại"],
+  "party": ["/ˈpɑːti/", "n", "bữa tiệc"],
+  "breakfast": ["/ˈbrekfəst/", "n", "bữa sáng"],
+  "lunch": ["/lʌntʃ/", "n", "bữa trưa"],
+  "underground": ["/ˌʌndəˈɡraʊnd/", "n", "tàu điện ngầm"],
+  "metro": ["/ˈmetrəʊ/", "n", "tàu điện ngầm"],
+  "exam": ["/ɪɡˈzæm/", "n", "kỳ thi"],
+  "results": ["/rɪˈzʌlts/", "n", "kết quả"],
+  "ago": ["/əˈɡəʊ/", "adv", "cách đây"],
+  "price": ["/praɪs/", "n", "giá cả"],
+  "current": ["/ˈkʌrənt/", "adj", "hiện tại"],
+  "products": ["/ˈprɒdʌkts/", "n", "các sản phẩm"],
+  "argue": ["/ˈɑːɡjuː/", "v", "tranh luận"],
+  "robots": ["/ˈrəʊbɒts/", "n", "người máy"],
+  "humans": ["/ˈhjuːmənz/", "n", "con người"],
+  "cats": ["/kæts/", "n", "những con mèo"],
+  "cat": ["/kæt/", "n", "con mèo"],
+  "dogs": ["/dɒɡz/", "n", "những con chó"],
+  "dolphins": ["/ˈdɒlfɪnz/", "n", "cá heo"],
+  "horses": ["/ˈhɔːsɪz/", "n", "những con ngựa"],
+  "rabbits": ["/ˈræbɪts/", "n", "những con thỏ"],
+  "elephant": ["/ˈelɪfənt/", "n", "con voi"],
+  "tiger": ["/ˈtaɪɡə/", "n", "con hổ"],
+  "lion": ["/ˈlaɪən/", "n", "con sư tử"],
+  "mouse": ["/maʊs/", "n", "con chuột"],
+  "crocodiles": ["/ˈkrɒkədaɪlz/", "n", "cá sấu"],
+  "petrol": ["/ˈpetrəl/", "n", "xăng (Anh-Anh)"],
+  "sport": ["/spɔːt/", "n", "thể thao"],
+  "music": ["/ˈmjuːzɪk/", "n", "âm nhạc"],
+  "blond": ["/blɒnd/", "adj", "vàng hoe (tóc)"],
+  "hair": ["/heə/", "n", "mái tóc"],
+  "blue": ["/bluː/", "adj", "màu xanh dương"],
+  "eyes": ["/aɪz/", "n", "đôi mắt"],
+  "red": ["/red/", "adj", "màu đỏ"],
+  "black": ["/blæk/", "adj", "màu đen"],
+  "white": ["/waɪt/", "adj", "màu trắng"],
+  "brown": ["/braʊn/", "adj", "màu nâu"],
+  "pink": ["/pɪŋk/", "adj", "màu hồng"],
+  "green": ["/ɡriːn/", "adj", "màu xanh lá"],
+  "silver": ["/ˈsɪlvə/", "n", "bạc"],
+  "gold": ["/ɡəʊld/", "n", "vàng"],
+  "size": ["/saɪz/", "n", "kích cỡ"],
+  "sun": ["/sʌn/", "n", "mặt trời"],
+  "moon": ["/muːn/", "n", "mặt trăng"],
+  "planet": ["/ˈplænɪt/", "n", "hành tinh"],
+  "jupiter": ["/ˈdʒuːpɪtə/", "n", "sao Mộc"],
+  "oil": ["/ɔɪl/", "n", "dầu"],
+  "water": ["/ˈwɔːtə/", "n", "nước"],
+  "meat": ["/miːt/", "n", "thịt"],
+  "beef": ["/biːf/", "n", "thịt bò"],
+  "eggs": ["/eɡz/", "n", "những quả trứng"],
+  "drinks": ["/drɪŋks/", "n", "đồ uống"],
+  "food": ["/fuːd/", "n", "đồ ăn, thực phẩm"],
+  "coke": ["/kəʊk/", "n", "nước ngọt coca"],
+  "beer": ["/bɪə/", "n", "bia"],
+  "change": ["/tʃeɪndʒ/", "n/v", "sự thay đổi; thay đổi"],
+  "volleyball": ["/ˈvɒlibɔːl/", "n", "bóng chuyền"],
+  "hand": ["/hænd/", "n", "bàn tay (give a hand = giúp đỡ)"],
+  "earn": ["/ɜːn/", "v", "kiếm (tiền)"],
+  "earns": ["/ɜːnz/", "v", "kiếm được (tiền)"],
+  "close": ["/kləʊz/", "v", "đóng lại"],
+  "geography": ["/dʒiˈɒɡrəfi/", "n", "môn Địa lý"],
+  "math": ["/mæθ/", "n", "môn Toán"],
+  "maths": ["/mæθs/", "n", "môn Toán (Anh-Anh)"],
+  "science": ["/ˈsaɪəns/", "n", "môn Khoa học"],
+  "physics": ["/ˈfɪzɪks/", "n", "môn Vật lý"],
+  "chemistry": ["/ˈkemɪstri/", "n", "môn Hóa học"],
+  "class": ["/klɑːs/", "n", "lớp học"],
+  "classrooms": ["/ˈklɑːsrʊmz/", "n", "các phòng học"],
+  "test": ["/test/", "n", "bài kiểm tra"],
+  "trip": ["/trɪp/", "n", "chuyến đi"],
+  "youth": ["/juːθ/", "n", "tuổi trẻ"],
+  "advice": ["/ədˈvaɪs/", "n", "lời khuyên"],
+  "met": ["/met/", "v-pp", "đã gặp"],
+  "known": ["/nəʊn/", "v-pp", "đã biết"],
+  "drives": ["/draɪvz/", "v", "lái xe"],
+  "dances": ["/ˈdɑːnsɪz/", "v", "nhảy, khiêu vũ"],
+  "sings": ["/sɪŋz/", "v", "hát"],
+  "runs": ["/rʌnz/", "v", "chạy"],
+  "walks": ["/wɔːks/", "v", "đi bộ"],
+  "works": ["/wɜːks/", "v", "làm việc, hoạt động"],
+  "helps": ["/helps/", "v", "giúp đỡ"],
+  "starts": ["/stɑːts/", "v", "bắt đầu"],
+  "lasts": ["/lɑːsts/", "v", "kéo dài"],
+  "knows": ["/nəʊz/", "v", "biết"],
+  "wants": ["/wɒnts/", "v", "muốn"],
+  "gets": ["/ɡets/", "v", "nhận được, trở nên"],
+  "likes": ["/laɪks/", "v", "thích"],
+  "lives": ["/lɪvz/", "v", "sống"],
+  "goes": ["/ɡəʊz/", "v", "đi"],
+  "makes": ["/meɪks/", "v", "làm, tạo ra"],
+  "needs": ["/niːdz/", "v", "cần"],
+  "shows": ["/ʃəʊz/", "v", "chỉ, cho xem"],
+  "stands": ["/stændz/", "v", "đứng"],
+  "wear": ["/weə/", "v", "mặc, đội"],
+  "swims": ["/swɪmz/", "v", "bơi"],
+  "plays": ["/pleɪz/", "v", "chơi"],
+  "happen": ["/ˈhæpən/", "v", "xảy ra"],
+  "appear": ["/əˈpɪə/", "v", "xuất hiện, mọc lên"],
+  "rise": ["/raɪz/", "v", "mọc lên, tăng lên"],
+  "realize": ["/ˈrɪəlaɪz/", "v", "nhận ra"],
+  "afraid": ["/əˈfreɪd/", "adj", "e ngại, sợ"],
+  "sure": ["/ʃʊə/", "adj", "chắc chắn"],
+  "love": ["/lʌv/", "v/n", "yêu thích; tình yêu"],
+  "like": ["/laɪk/", "v/prep", "thích; giống như"],
+  "see": ["/siː/", "v", "nhìn thấy, xem"],
+  "visit": ["/ˈvɪzɪt/", "v/n", "thăm, ghé thăm"],
+  "dig": ["/dɪɡ/", "v", "đào đất"],
+  "plant": ["/plɑːnt/", "v/n", "trồng cây; thực vật"],
+  "get": ["/ɡet/", "v", "có được, đi tới, thức dậy"],
+  "find": ["/faɪnd/", "v", "tìm thấy"],
+  "keep": ["/kiːp/", "v", "giữ"],
+  "sleep": ["/sliːp/", "v", "ngủ"],
+  "eat": ["/iːt/", "v", "ăn"],
+  "drink": ["/drɪŋk/", "v", "uống"],
+  "listen": ["/ˈlɪsən/", "v", "lắng nghe"],
+  "watch": ["/wɒtʃ/", "v", "xem"],
+  "learn": ["/lɜːn/", "v", "học hỏi"],
+  "make": ["/meɪk/", "v", "làm, chế tạo"],
+  "give": ["/ɡɪv/", "v", "đưa cho, tặng"],
+  "use": ["/juːz/", "v", "sử dụng"],
+  "think": ["/θɪŋk/", "v", "suy nghĩ"],
+  "know": ["/nəʊ/", "v", "biết"],
+  "want": ["/wɒnt/", "v", "muốn"],
+  "mean": ["/miːn/", "v", "có nghĩa là"],
+  "means": ["/miːnz/", "v", "có nghĩa là"],
+  "call": ["/kɔːl/", "v", "gọi"],
+  "called": ["/kɔːld/", "v-ed", "được gọi là"],
+  "tell": ["/tel/", "v", "kể, chỉ dẫn"],
+  "put": ["/pʊt/", "v", "đặt, để"],
+  "try": ["/traɪ/", "v", "cố gắng, thử"],
+  "move": ["/muːv/", "v", "di chuyển"],
+  "open": ["/ˈəʊpən/", "v/adj", "mở"],
+  "stop": ["/stɒp/", "v/n", "dừng lại; trạm dừng"],
+  "hear": ["/hɪə/", "v", "nghe thấy"],
+  "allow": ["/əˈlaʊ/", "v", "cho phép"],
+  "win": ["/wɪn/", "v", "chiến thắng"],
+  "bring": ["/brɪŋ/", "v", "mang theo"],
+  "sit": ["/sɪt/", "v", "ngồi"],
+  "stand": ["/stænd/", "v", "đứng"],
+  "lose": ["/luːz/", "v", "mất, thua"],
+  "pay": ["/peɪ/", "v", "trả tiền, ghé (thăm)"],
+  "meet": ["/miːt/", "v", "gặp gỡ"],
+  "follow": ["/ˈfɒləʊ/", "v", "theo dõi, đi theo"],
+  "remember": ["/rɪˈmembə/", "v", "nhớ"],
+  "wait": ["/weɪt/", "v", "chờ đợi"],
+  "serve": ["/sɜːv/", "v", "phục vụ"],
+  "die": ["/daɪ/", "v", "chết, hy sinh"],
+  "send": ["/send/", "v", "gửi"],
+  "stay": ["/steɪ/", "v", "ở lại"],
+  "fall": ["/fɔːl/", "v", "rơi, ngã"],
+  "cut": ["/kʌt/", "v", "cắt"],
+  "kill": ["/kɪl/", "v", "giết"],
+  "pass": ["/pɑːs/", "v", "đi qua, vượt qua"],
+  "sell": ["/sel/", "v", "bán"],
+  "decide": ["/dɪˈsaɪd/", "v", "quyết định"],
+  "return": ["/rɪˈtɜːn/", "v", "quay lại"],
+  "explain": ["/ɪkˈspleɪn/", "v", "giải thích"],
+  "hope": ["/həʊp/", "v/n", "hy vọng"],
+  "develop": ["/dɪˈveləp/", "v", "phát triển"],
+  "carry": ["/ˈkæri/", "v", "mang, vác"],
+  "break": ["/breɪk/", "v", "làm vỡ"],
+  "receive": ["/rɪˈsiːv/", "v", "nhận"],
+  "continue": ["/kənˈtɪnjuː/", "v", "tiếp tục"],
+  "report": ["/rɪˈpɔːt/", "v/n", "báo cáo"],
+  "pick": ["/pɪk/", "v", "chọn, nhặt"],
+  "save": ["/seɪv/", "v", "tiết kiệm, cứu"],
+  "travel": ["/ˈtrævəl/", "v", "đi du lịch"],
+  "ride": ["/raɪd/", "v", "cưỡi, đạp (xe)"],
+  "jog": ["/dʒɒɡ/", "v", "chạy bộ"],
+  "shop": ["/ʃɒp/", "v/n", "mua sắm; cửa hàng"],
+  "share": ["/ʃeə/", "v", "chia sẻ"],
+  "surf": ["/sɜːf/", "v", "lướt sóng"],
+  // Contractions
+  "i'm": ["/aɪm/", "contr", "tôi là / tôi đang"],
+  "i'd": ["/aɪd/", "contr", "tôi sẽ / tôi muốn"],
+  "i'll": ["/aɪl/", "contr", "tôi sẽ"],
+  "i've": ["/aɪv/", "contr", "tôi đã"],
+  "isn't": ["/ˈɪzənt/", "contr", "không phải là"],
+  "aren't": ["/ɑːnt/", "contr", "không phải là (số nhiều)"],
+  "wasn't": ["/ˈwɒzənt/", "contr", "đã không phải là"],
+  "weren't": ["/wɜːnt/", "contr", "đã không phải là (số nhiều)"],
+  "don't": ["/dəʊnt/", "contr", "không (hiện tại đơn)"],
+  "doesn't": ["/ˈdʌzənt/", "contr", "không (ngôi thứ 3 số ít)"],
+  "didn't": ["/ˈdɪdənt/", "contr", "đã không (quá khứ đơn)"],
+  "hasn't": ["/ˈhæzənt/", "contr", "đã không / chưa có"],
+  "haven't": ["/ˈhævənt/", "contr", "đã không / chưa có"],
+  "can't": ["/kɑːnt/", "contr", "không thể"],
+  "couldn't": ["/ˈkʊdənt/", "contr", "đã không thể"],
+  "won't": ["/wəʊnt/", "contr", "sẽ không"],
+  "wouldn't": ["/ˈwʊdənt/", "contr", "sẽ không"],
+  "shouldn't": ["/ˈʃʊdənt/", "contr", "không nên"],
+  "it's": ["/ɪts/", "contr", "nó là / nó thì"],
+  "he's": ["/hiːz/", "contr", "anh ấy là / có"],
+  "she's": ["/ʃiːz/", "contr", "cô ấy là / có"],
+  "that's": ["/ðæts/", "contr", "đó là"],
+  "there's": ["/ðeəz/", "contr", "có (số ít)"],
+  "you're": ["/jɔː/", "contr", "bạn là / bạn đang"],
+  "we're": ["/wɪə/", "contr", "chúng ta là"],
+  "they're": ["/ðeə/", "contr", "họ là"],
+  "let's": ["/lets/", "contr", "hãy cùng (đề nghị)"],
+  "we'd": ["/wiːd/", "contr", "chúng ta sẽ / muốn"],
+  // Proper Nouns
+  "london": ["/ˈlʌndən/", "name", "thủ đô Luân Đôn (Anh)"],
+  "paris": ["/ˈpærɪs/", "name", "thủ đô Pa-ri (Pháp)"],
+  "rome": ["/rəʊm/", "name", "thủ đô Rô-ma (Ý)"],
+  "england": ["/ˈɪŋɡlənd/", "name", "nước Anh"],
+  "uk": ["/ˌjuːˈkeɪ/", "name", "Vương quốc Anh"],
+  "vietnam": ["/ˌvjetˈnæm/", "name", "nước Việt Nam"],
+  "viet": ["/vjet/", "name", "Việt (trong Viet Nam)"],
+  "hanoi": ["/ˌhæˈnɔɪ/", "name", "thủ đô Hà Nội"],
+  "ha": ["/hɑː/", "name", "Hà (trong Ha Noi)"],
+  "noi": ["/nɔɪ/", "name", "Nội (trong Ha Noi)"],
+  "saigon": ["/ˌsaɪˈɡɒn/", "name", "Sài Gòn"],
+  "china": ["/ˈtʃaɪnə/", "name", "nước Trung Quốc"],
+  "canada": ["/ˈkænədə/", "name", "nước Ca-na-đa"],
+  "australia": ["/ɒsˈtreɪliə/", "name", "nước Úc"],
+  "ireland": ["/ˈaɪələnd/", "name", "nước Ai-len"],
+  "atlantic": ["/ətˈlæntɪk/", "name", "Đại Tây Dương"],
+  "newquay": ["/ˈnjuːkiː/", "name", "thị trấn Newquay (Anh)"],
+  "northville": ["/ˈnɔːθvɪl/", "name", "làng Northville"],
+  "york": ["/jɔːk/", "name", "York (New York)"],
+  "houston": ["/ˈhjuːstən/", "name", "thành phố Houston (Mỹ)"],
+  "seattle": ["/siˈætəl/", "name", "thành phố Seattle (Mỹ)"],
+  "buckingham": ["/ˈbʌkɪŋəm/", "name", "Cung điện Buckingham"],
+  "confucius": ["/kənˈfjuːʃəs/", "name", "Khổng Tử"],
+  "everest": ["/ˈevərɪst/", "name", "đỉnh Everest"],
+  "fuji": ["/ˈfuːdʒi/", "name", "núi Phú Sĩ (Nhật)"],
+  "mekong": ["/ˌmeɪˈkɒŋ/", "name", "sông Mê Kông"],
+  "helen": ["/ˈhelən/", "name", "tên riêng Helen"],
+  "mike": ["/maɪk/", "name", "tên riêng Mike"],
+  "nick": ["/nɪk/", "name", "tên riêng Nick"],
+  "susan": ["/ˈsuːzən/", "name", "tên riêng Susan"],
+  "david": ["/ˈdeɪvɪd/", "name", "tên riêng David"],
+  "janet": ["/ˈdʒænɪt/", "name", "tên riêng Janet"],
+  "hoa": ["/hwɑː/", "name", "tên riêng Hoa"],
+  "phong": ["/fɒŋ/", "name", "tên riêng Phong"],
+  "nam": ["/næm/", "name", "tên riêng Nam"],
+  "mai": ["/maɪ/", "name", "tên riêng Mai"],
+  "ba": ["/bɑː/", "name", "tên riêng Ba"],
+  "lan": ["/læn/", "name", "tên riêng Lan"],
+  "nga": ["/ŋɑː/", "name", "tên riêng Nga"],
+  "tim": ["/tɪm/", "name", "tên riêng Tim"],
+  "tom": ["/tɒm/", "name", "tên riêng Tom"],
+  "erik": ["/ˈerɪk/", "name", "tên riêng Erik"],
+  "linda": ["/ˈlɪndə/", "name", "tên riêng Linda"],
+  "lana": ["/ˈlɑːnə/", "name", "tên riêng Lana"],
+  "john": ["/dʒɒn/", "name", "tên riêng John"],
+  "peter": ["/ˈpiːtə/", "name", "tên riêng Peter"],
+  "mary": ["/ˈmeəri/", "name", "tên riêng Mary"],
+  "pipo": ["/ˈpiːpəʊ/", "name", "tên riêng Pipo"],
+  "thomas": ["/ˈtɒməs/", "name", "tên riêng Thomas"],
+  "superman": ["/ˈsuːpəmæn/", "name", "Siêu nhân"],
+  "livingstone": ["/ˈlɪvɪŋstən/", "name", "đường Livingstone"],
+  "madonna": ["/məˈdɒnə/", "name", "ca sĩ Madonna"],
+  "janet": ["/ˈdʒænɪt/", "name", "tên riêng Janet"],
+  "jackson": ["/ˈdʒæksən/", "name", "họ Jackson"]
+};
+
+function lookupWord(raw) {
+  const norm = raw.replace(/[’‘]/g, "'");
+  const clean = norm.toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/gi, "");
+  if (!clean) return null;
+  if (WORD_DICT[clean]) return { word: clean, entry: WORD_DICT[clean], root: null, formNote: null };
+
+  // Check possessive 's / s'
+  if (clean.endsWith("'s")) {
+    const base = clean.slice(0, -2);
+    if (WORD_DICT[base]) return { word: clean, entry: [WORD_DICT[base][0], "poss", `${WORD_DICT[base][2]} (sở hữu cách)`], root: base, formNote: "sở hữu cách của" };
+  }
+  if (clean.endsWith("s'")) {
+    const base = clean.slice(0, -1);
+    if (WORD_DICT[base]) return { word: clean, entry: [WORD_DICT[base][0], "poss", `${WORD_DICT[base][2]} (sở hữu cách số nhiều)`], root: base, formNote: "sở hữu cách số nhiều của" };
+  }
+
+  // Morphological fallback with clear Vietnamese grammatical notes
+  const rules = [
+    { suf: "ies", rep: "y", label: "số nhiều / ngôi thứ 3 số ít của" },
+    { suf: "es", rep: "", label: "số nhiều / ngôi thứ 3 số ít của" },
+    { suf: "es", rep: "e", label: "số nhiều / ngôi thứ 3 số ít của" },
+    { suf: "s", rep: "", label: "số nhiều / ngôi thứ 3 số ít của" },
+    { suf: "ied", rep: "y", label: "quá khứ / V-ed của" },
+    { suf: "ed", rep: "", label: "quá khứ / V-ed của" },
+    { suf: "ed", rep: "e", label: "quá khứ / V-ed của" },
+    { suf: "ing", rep: "", label: "dạng V-ing của" },
+    { suf: "ing", rep: "e", label: "dạng V-ing của" },
+    { suf: "ier", rep: "y", label: "so sánh hơn của" },
+    { suf: "er", rep: "", label: "so sánh hơn / danh từ chỉ người của" },
+    { suf: "er", rep: "e", label: "so sánh hơn của" },
+    { suf: "iest", rep: "y", label: "so sánh nhất của" },
+    { suf: "est", rep: "", label: "so sánh nhất của" },
+    { suf: "est", rep: "e", label: "so sánh nhất của" },
+    { suf: "ily", rep: "y", label: "trạng từ của" },
+    { suf: "ly", rep: "", label: "trạng từ của" }
+  ];
+
+  for (const r of rules) {
+    if (clean.endsWith(r.suf) && clean.length > r.suf.length + 1) {
+      let cand = clean.slice(0, -r.suf.length) + r.rep;
+      if (WORD_DICT[cand]) {
+        return {
+          word: clean,
+          entry: [WORD_DICT[cand][0], WORD_DICT[cand][1], `${WORD_DICT[cand][2]} (${r.label} "${cand}")`],
+          root: cand
+        };
+      }
+      // Doubled consonant check (bigger -> big, running -> run)
+      const stem = clean.slice(0, -r.suf.length);
+      if (r.rep === "" && stem.length >= 3 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        const undoubled = stem.slice(0, -1);
+        if (WORD_DICT[undoubled]) {
+          return {
+            word: clean,
+            entry: [WORD_DICT[undoubled][0], WORD_DICT[undoubled][1], `${WORD_DICT[undoubled][2]} (${r.label} "${undoubled}")`],
+            root: undoubled
+          };
+        }
+      }
+    }
+  }
+
+  return { word: clean, entry: ["(British audio)", "name/word", `"${clean}" — Nhấn 🔊 Word để nghe phát âm tiếng Anh chuẩn.`], root: null };
+}
+
+function findMatchingPhrase(sentenceContext, clickedWord) {
+  if (!sentenceContext || !clickedWord) return null;
+  const ctx = sentenceContext.toLowerCase();
+  const cw = clickedWord.toLowerCase().replace(/^[^a-z]+|[^a-z'-]+$/gi, "");
+  for (const ph of PHRASE_DICT) {
+    if (ctx.includes(ph.p)) {
+      const wordsInPhrase = ph.p.split(/\s+/);
+      if (wordsInPhrase.includes(cw) || ph.p === cw) {
+        return ph;
+      }
+    }
+  }
+  return null;
+}
+
+/* ============================================================================
+   3. THEORY DATA
+============================================================================ */
+const THEORY_VOCAB = [
+  ["art gallery (n)", "/ɑːt ˈɡæləri/", "phòng triển lãm nghệ thuật"],
+  ["antique shop (n)", "/ænˈtiːk ʃɒp/", "cửa hàng đồ cổ"],
+  ["busy (adj)", "/ˈbɪzi/", "bận rộn, nhộn nhịp, náo nhiệt"],
+  ["cathedral (n)", "/kəˈθiːdrəl/", "nhà thờ lớn"],
+  ["cross (v)", "/krɒs/", "đi ngang qua, vượt qua"],
+  ["crowd (n)", "/kraʊd/", "đám đông"],
+  ["crowded (adj)", "/ˈkraʊdɪd/", "đông đúc"],
+  ["uncrowded (adj)", "/ʌnˈkraʊdɪd/", "không đông đúc"],
+  ["convenient (adj)", "/kənˈviːniənt/", "thuận tiện, thuận lợi"],
+  ["convenience (n)", "/kənˈviːniəns/", "sự tiện lợi"],
+  ["inconvenient (adj)", "/ˌɪnkənˈviːniənt/", "bất tiện, phiền phức"],
+  ["inconvenience (n)", "/ˌɪnkənˈviːniəns/", "sự bất tiện"],
+  ["dislike (v)", "/dɪsˈlaɪk/", "không thích, ghét"],
+  ["excite (v)", "/ɪkˈsaɪt/", "làm cho phấn khích"],
+  ["excited (adj)", "/ɪkˈsaɪtɪd/", "phấn khích"],
+  ["exciting (adj)", "/ɪkˈsaɪtɪŋ/", "thú vị, lý thú, hứng thú"],
+  ["famous (adj)", "/ˈfeɪməs/", "nổi tiếng"],
+  ["faraway (adj)", "/ˈfɑːrəweɪ/", "xa xôi, xa"],
+  ["finally (adv)", "/ˈfaɪnəli/", "cuối cùng"],
+  ["modern (adj)", "/ˈmɒdən/", "hiện đại"],
+  ["modernize (v)", "/ˈmɒdənaɪz/", "hiện đại hóa"],
+  ["modernisation (n)", "/ˌmɒdənaɪˈzeɪʃən/", "sự hiện đại hóa"],
+  ["narrow (adj)", "/ˈnærəʊ/", "chật hẹp"],
+  ["outdoor (adj)", "/ˈaʊtdɔː/", "ngoài trời"],
+  ["polluted (adj)", "/pəˈluːtɪd/", "bị ô nhiễm"],
+  ["pollution (n)", "/pəˈluːʃən/", "sự ô nhiễm"],
+  ["pollutant (n)", "/pəˈluːtənt/", "chất ô nhiễm"],
+  ["pollute (v)", "/pəˈluːt/", "làm ô nhiễm"],
+  ["railway station (n)", "/ˈreɪlweɪ ˈsteɪʃən/", "nhà ga xe lửa"],
+  ["sandy (adj)", "/ˈsændi/", "có cát, phủ cát"],
+  ["square (n)", "/skweə/", "quảng trường"],
+  ["suburb (n)", "/ˈsʌbɜːb/", "khu vực ngoại ô"],
+  ["turning (n)", "/ˈtɜːnɪŋ/", "chỗ ngoặt, chỗ rẽ"],
+  ["workshop (n)", "/ˈwɜːkʃɒp/", "phân xưởng (sản xuất, sửa chữa)"]
+];
+
+/* ============================================================================
+   4. READING PASSAGES
+============================================================================ */
+const PASSAGE_NEIGHBOURHOOD = `I live in a wonderful neighbourhood. It is quiet but very convenient. There is a grocery store; I go there when I want to buy something quick to prepare. Also, there are other shops such as a bakery, two restaurants, and a bookstore. I am very satisfied of having a bookstore in my neighbourhood because I love reading books. Near my house, there is a small park. It's a place where people meet and socialise. My father and I go jogging around the park every morning. My neighbourhood is great but there are no schools nearby. The hospital is also far away, but in general it is a nice place to live.`;
+
+const PASSAGE_NEWQUAY = `Newquay is a small town (1) ______ the Atlantic coast in the south of England. It has got great beaches and is the (2) ______ place to surf in the UK.
+In Newquay, there are lots of other things to do as (3) ______ as surfing. If you like water sports, you can go kayaking, water-skiing or coasteering. Coasteering is different because it is rock climbing, jumping into the sea and swimming in the same activity, but you (4) ______ always go with a special instructor.
+If you like animals you can also visit the Blue Reef Aquarium and (5) ______ a lot of different fish and even sharks. You can also go (6) ______ on the beach or visit Newquay Zoo. Come and see for yourself.`;
+
+const PASSAGE_NORTHVILLE = `I live in a small village called Northville. There are about 2000 people here. I love the village (1) ______ it is very quiet and life is slow and easy. The village is always clean; people look (2) ______ it with great care. The air is always clean, too. People are much friendlier here than in a city because everyone (3) ______ the others, and if someone has a problem, there are always people who can help.
+There are only a few things that I don't like about Northville. One thing is that we have not got many things to do in the evening; we haven't got (4) ______ cinemas or theaters. The other thing is that people always talk about (5) ______, and everyone knows what everyone is doing. But I still prefer village life to life in a big city.`;
+
+const PASSAGE_LONDON_ROME = `London and Rome are the two old cities in Europe. Rome is older than London, it is about 800 years older than London. But London is bigger than Rome in area and population. In general, London is colder than Rome in winter and cooler than Rome in summer. Rome is wetter than London and nearer the sea than London.
+(Notes: area = diện tích · in general = nhìn chung · Europe = Châu Âu)`;
+
+const PASSAGE_LONDON_SUBURBS = `Many people who work in London prefer to live outside it, and to go into their offices, factories or schools every day by train, car or bus, even though this means they have to get up earlier in the morning and reach home later in the evening.
+One advantage of living outside London is that houses are cheaper. Even a small flat in London without a garden costs quite a lot to rent. With the same money one can get a little house in the country with a garden of one's own. Then in the country one can rest from the noise and hurry of the town. Even though one has to get up earlier and spend more time in trains or buses, one can sleep well at night; during weekends and summer evenings one can enjoy the fresh, clean air of the country. If one likes gardens, one can spend his free time digging, planting, watering and doing the other things that are needed in a garden. Then, when the flowers and the vegetables come up, one has the reward of one who has shared the secrets of nature.`;
+
+const PASSAGE_ERIK = `Hello, I'm Erik. If you asked me, I would say my neighborhood is the most beautiful place in my life. I live in (36) ______ apartment in a big city, (37) ______ my neighborhood is not a noisy place. There (38) ______ lots of trees and flowers in a large park. My sister and I often (39) ______ there after school. There is also a small supermarket to the right of the park. We shop there every weekend. It's really convenient. The supermarket has everything we need. In our free time, my sister and I often go to the cinema (40) ______ the supermarket to see a movie. It's a lot of fun.`;
+
+/* ============================================================================
+   5. ALL SECTIONS DATA (COMPLETE COVERAGE OF THE DOCUMENT)
+============================================================================ */
+const SECTIONS = [
+  {
+    id: "theory",
+    title: "A. Theory Hub",
+    icon: "📚",
+    badge: "Study",
+    isTheory: true,
+    description: "Pronunciation /ɪ/ vs /iː/ · 34 Vocabulary Words · Comparative Adjectives Rules"
+  },
+  {
+    id: "grammar_drills",
+    title: "B. Grammar Drills",
+    icon: "⚙️",
+    badge: "95 Qs",
+    description: "BÀI TẬP VẬN DỤNG (Ex 1–5) & BÀI TẬP TỔNG HỢP NÂNG CAO (Ex 6)",
+    groups: [
+      {
+        title: "Ex 1: Fill in the correct comparative form (20 Qs)",
+        questions: [
+          { id: "gd1_1", type: "fill", prompt: "1. Cats are ______ (intelligent) than rabbits.", answer: ["more intelligent"], why: "<b>more intelligent</b> — <i>intelligent</i> là tính từ dài (4 âm tiết) → thêm <i>more</i>. (Mèo thông minh hơn thỏ.)" },
+          { id: "gd1_2", type: "fill", prompt: "2. Lana is ______ (old) than John.", answer: ["older"], why: "<b>older</b> — tính từ ngắn <i>old</i> + <i>er</i> (dùng với <i>than</i>). (Lana lớn tuổi hơn John.)" },
+          { id: "gd1_3", type: "fill", prompt: "3. China is far ______ (large) than the UK.", answer: ["larger"], why: "<b>larger</b> — tận cùng <i>-e</i> chỉ cần thêm <i>-r</i>. (Trung Quốc lớn hơn nhiều so với Vương quốc Anh.)" },
+          { id: "gd1_4", type: "fill", prompt: "4. My garden is a lot ______ (colourful) than this park.", answer: ["more colourful", "more colorful"], why: "<b>more colourful</b> — tính từ dài (3 âm tiết, đuôi -ful). (Vườn của tôi sặc sỡ hơn nhiều so với công viên này.)" },
+          { id: "gd1_5", type: "fill", prompt: "5. Helen is ______ (quiet) than her sister.", answer: ["quieter"], why: "<b>quieter</b> — <i>quiet</i> (đuôi -et) chia như tính từ ngắn → <i>quieter</i>. (Helen trầm tính hơn chị gái cô ấy.)" },
+          { id: "gd1_6", type: "fill", prompt: "6. My Geography class is ______ (boring) than my Math class.", answer: ["more boring"], why: "<b>more boring</b> — tính từ đuôi <i>-ing</i> luôn dùng <i>more</i>. (Lớp Địa lý chán hơn lớp Toán.)" },
+          { id: "gd1_7", type: "fill", prompt: "7. My class is ______ (big) than yours.", answer: ["bigger"], why: "<b>bigger</b> — quy tắc CVC: gấp đôi phụ âm <i>g</i> rồi thêm <i>-er</i>. (Lớp tôi to hơn lớp bạn.)" },
+          { id: "gd1_8", type: "fill", prompt: "8. The weather this autumn is even ______ (bad) than last autumn.", answer: ["worse"], why: "<b>worse</b> — bất quy tắc: <i>bad → worse</i>. (Thời tiết mùa thu năm nay còn tệ hơn năm ngoái.)" },
+          { id: "gd1_9", type: "fill", prompt: "9. This box is ______ (beautiful) than that one.", answer: ["more beautiful"], why: "<b>more beautiful</b> — tính từ dài (3 âm tiết). (Cái hộp này đẹp hơn cái kia.)" },
+          { id: "gd1_10", type: "fill", prompt: "10. A holiday by the mountains is ______ (good) than a holiday in the sea.", answer: ["better"], why: "<b>better</b> — bất quy tắc: <i>good → better</i>. (Kỳ nghỉ trên núi tốt hơn ở biển.)" },
+          { id: "gd1_11", type: "fill", prompt: "11. Many people would argue that robots are ______ (intelligent) than humans.", answer: ["more intelligent"], why: "<b>more intelligent</b> — tính từ dài (4 âm tiết)." },
+          { id: "gd1_12", type: "fill", prompt: "12. The price in the countryside is ______ (cheap) than that in big cities.", answer: ["cheaper"], why: "<b>cheaper</b> — tính từ ngắn <i>cheap + er</i>. (Giá cả ở nông thôn rẻ hơn ở thành phố lớn.)" },
+          { id: "gd1_13", type: "fill", prompt: "13. Canada is far ______ (large) than Vietnam.", answer: ["larger"], why: "<b>larger</b> — tận cùng <i>-e</i> thêm <i>-r</i>." },
+          { id: "gd1_14", type: "fill", prompt: "14. My garden is a lot ______ (colorful) than this park.", answer: ["more colorful", "more colourful"], why: "<b>more colorful</b> — tính từ dài đuôi <i>-ful</i>." },
+          { id: "gd1_15", type: "fill", prompt: "15. My friend is ______ (quiet) than me.", answer: ["quieter"], why: "<b>quieter</b> — 2 âm tiết tận cùng <i>-et</i> → thêm <i>-er</i>." },
+          { id: "gd1_16", type: "fill", prompt: "16. Art-related subjects are ______ (interesting) than science classes.", answer: ["more interesting"], why: "<b>more interesting</b> — tính từ dài đuôi <i>-ing</i>." },
+          { id: "gd1_17", type: "fill", prompt: "17. My current apartment is ______ (comfortable) than the one I rented 2 years ago.", answer: ["more comfortable"], why: "<b>more comfortable</b> — tính từ dài (3–4 âm tiết)." },
+          { id: "gd1_18", type: "fill", prompt: "18. The weather this autumn is even ______ (nice) than last autumn.", answer: ["nicer"], why: "<b>nicer</b> — tận cùng <i>-e</i> chỉ cần thêm <i>-r</i>." },
+          { id: "gd1_19", type: "fill", prompt: "19. These products in this grocery are ______ (natural) than these in the near one.", answer: ["more natural"], why: "<b>more natural</b> — tính từ dài (3 âm tiết)." },
+          { id: "gd1_20", type: "fill", prompt: "20. A holiday in the mountains is ______ (memorable) than a holiday in the sea.", answer: ["more memorable"], why: "<b>more memorable</b> — tính từ dài (4 âm tiết)." }
+        ]
+      },
+      {
+        title: "Ex 2: Choose the correct option (10 Qs)",
+        questions: [
+          { id: "gd2_1", type: "mcq", prompt: "1. I think New York is ______ than Paris.", options: ["more expensive", "expensiver"], answer: 0, why: "<b>A. more expensive</b> — <i>expensive</i> là tính từ dài (3 âm tiết) → phải dùng <i>more</i>, không có <i>expensiver</i>." },
+          { id: "gd2_2", type: "mcq", prompt: "2. Is the North Sea ______ than the Mediterranean Sea?", options: ["more big", "bigger"], answer: 1, why: "<b>B. bigger</b> — <i>big</i> là tính từ ngắn (1 âm tiết, CVC) → gấp đôi <i>g</i> + <i>er</i>." },
+          { id: "gd2_3", type: "mcq", prompt: "3. Are you doing a ______ job than your sister?", options: ["better", "good"], answer: 0, why: "<b>A. better</b> — Có <i>than</i> nên dùng dạng so sánh hơn bất quy tắc của <i>good</i> là <i>better</i>." },
+          { id: "gd2_4", type: "mcq", prompt: "4. My mum's ______ than your mum!", options: ["funny", "funnier"], answer: 1, why: "<b>B. funnier</b> — Có <i>than</i> → đổi <i>y</i> thành <i>i</i> + <i>er</i>." },
+          { id: "gd2_5", type: "mcq", prompt: "5. Crocodiles are more dangerous ______ fish.", options: ["than", "as"], answer: 0, why: "<b>A. than</b> — Cấu trúc so sánh hơn luôn đi với <b>than</b> (không dùng <i>as</i>)." },
+          { id: "gd2_6", type: "mcq", prompt: "6. Maths is ______ than chemistry.", options: ["badder", "worse"], answer: 1, why: "<b>B. worse</b> — <i>bad</i> là tính từ bất quy tắc → <i>worse</i> (không bao giờ dùng <i>badder</i>)." },
+          { id: "gd2_7", type: "mcq", prompt: "7. Cars are ______ than motorbikes.", options: ["much more safer", "much safer"], answer: 1, why: "<b>B. much safer</b> — Không bao giờ dùng kép <i>more + safer</i>." },
+          { id: "gd2_8", type: "mcq", prompt: "8. Australia is ______ hotter than Ireland.", options: ["far", "further"], answer: 0, why: "<b>A. far</b> — Dùng <b>far</b> (hoặc <i>much</i>) để nhấn mạnh tính từ so sánh hơn (<i>far hotter</i> = nóng hơn nhiều)." },
+          { id: "gd2_9", type: "mcq", prompt: "9. It is strange but often a coke is ______ than a beer.", options: ["more expensive", "expensiver"], answer: 0, why: "<b>A. more expensive</b> — tính từ dài dùng <i>more</i>." },
+          { id: "gd2_10", type: "mcq", prompt: "10. Non-smokers usually live ______ than smokers.", options: ["more long", "longer"], answer: 1, why: "<b>B. longer</b> — <i>long</i> là trạng từ/tính từ ngắn → thêm <i>-er</i>." }
+        ]
+      },
+      {
+        title: "Ex 3: Write the comparative forms of these adjectives/adverbs (10 Qs)",
+        questions: [
+          { id: "gd3_1", type: "fill", prompt: "1. beautiful → ______", answer: ["more beautiful"], why: "Tính từ dài (3 âm tiết) → <b>more beautiful</b>." },
+          { id: "gd3_2", type: "fill", prompt: "2. hot → ______", answer: ["hotter"], why: "CVC → gấp đôi <i>t</i> + <i>er</i> → <b>hotter</b>." },
+          { id: "gd3_3", type: "fill", prompt: "3. crazy → ______", answer: ["crazier"], why: "Tận cùng <i>-y</i> → đổi thành <i>-ier</i> → <b>crazier</b>." },
+          { id: "gd3_4", type: "fill", prompt: "4. slowly → ______", answer: ["more slowly"], why: "Trạng từ đuôi <i>-ly</i> → <b>more slowly</b>." },
+          { id: "gd3_5", type: "fill", prompt: "5. few → ______", answer: ["fewer"], why: "1 âm tiết → <b>fewer</b>." },
+          { id: "gd3_6", type: "fill", prompt: "6. little → ______", answer: ["less"], why: "Bất quy tắc: <i>little → <b>less</b></i>." },
+          { id: "gd3_7", type: "fill", prompt: "7. bad → ______", answer: ["worse"], why: "Bất quy tắc: <i>bad → <b>worse</b></i>." },
+          { id: "gd3_8", type: "fill", prompt: "8. good → ______", answer: ["better"], why: "Bất quy tắc: <i>good → <b>better</b></i>." },
+          { id: "gd3_9", type: "fill", prompt: "9. attractive → ______", answer: ["more attractive"], why: "Tính từ dài (3 âm tiết) → <b>more attractive</b>." },
+          { id: "gd3_10", type: "fill", prompt: "10. big → ______", answer: ["bigger"], why: "CVC → gấp đôi <i>g</i> + <i>er</i> → <b>bigger</b>." }
+        ]
+      },
+      {
+        title: "Ex 4: Multiple Choice (25 Qs)",
+        questions: [
+          { id: "gd4_1", type: "mcq", prompt: "1. He is ______ singer I've ever met.", options: ["worse", "bad", "the worst", "badly"], answer: 2, why: "<b>C. the worst</b> — Dấu hiệu <i>I've ever met</i> → so sánh nhất của <i>bad</i>. A (so sánh hơn), B (gốc), D (trạng từ)." },
+          { id: "gd4_2", type: "mcq", prompt: "2. Mary is ______ responsible as Peter.", options: ["more", "the most", "much", "as"], answer: 3, why: "<b>D. as</b> — Cấu trúc so sánh bằng: <b>as + adj + as</b>." },
+          { id: "gd4_3", type: "mcq", prompt: "3. It is ______ in the city than it is in the country.", options: ["noisily", "more noisier", "noisier", "noisy"], answer: 2, why: "<b>C. noisier</b> — Sau <i>is</i> cần tính từ so sánh hơn của <i>noisy</i>. A (trạng từ), B (dùng kép sai), D (gốc)." },
+          { id: "gd4_4", type: "mcq", prompt: "4. He sings ______ among the singers I have known.", options: ["the most beautiful", "the more beautiful", "the most beautifully", "the more beautifully"], answer: 2, why: "<b>C. the most beautifully</b> — Bổ nghĩa cho động từ <i>sings</i> cần trạng từ (<i>beautifully</i>) dạng so sánh nhất (<i>among...</i>)." },
+          { id: "gd4_5", type: "mcq", prompt: "5. He is ______ student in my class.", options: ["most hard-working", "more hard-working", "the most hard-working", "as hard-working"], answer: 2, why: "<b>C. the most hard-working</b> — So sánh nhất luôn có mạo từ <b>the</b> (<i>in my class</i>)." },
+          { id: "gd4_6", type: "mcq", prompt: "6. The English test was ______ than I thought it would be.", options: ["the easier", "more easy", "easiest", "easier"], answer: 3, why: "<b>D. easier</b> — Tính từ 2 âm tiết tận cùng <i>-y</i> → <i>easier</i> + <i>than</i>." },
+          { id: "gd4_7", type: "mcq", prompt: "7. Physics is thought to be ______ than Maths.", options: ["harder", "the more hard", "hardest", "the hardest"], answer: 0, why: "<b>A. harder</b> — Có <i>than</i> → so sánh hơn của tính từ ngắn <i>hard</i>." },
+          { id: "gd4_8", type: "mcq", prompt: "8. Jupiter is ______ planet in the solar system.", options: ["the biggest", "the bigger", "bigger", "biggest"], answer: 0, why: "<b>A. the biggest</b> — So sánh nhất trong hệ Mặt Trời phải có <b>the</b>." },
+          { id: "gd4_9", type: "mcq", prompt: "9. She runs ______ in my class.", options: ["the slowest", "the most slow", "the slowly", "the most slowly"], answer: 3, why: "<b>D. the most slowly</b> — Bổ nghĩa cho động từ thường <i>runs</i> cần trạng từ <i>slowly</i> dạng so sánh nhất." },
+          { id: "gd4_10", type: "mcq", prompt: "10. My house is ______ hers.", options: ["cheap than", "cheaper", "more cheap than", "cheaper than"], answer: 3, why: "<b>D. cheaper than</b> — Đủ cả dạng so sánh hơn lẫn <i>than</i>." },
+          { id: "gd4_11", type: "mcq", prompt: "11. My office is ______ away than mine.", options: ["father", "more far", "farther", "farer"], answer: 2, why: "<b>C. farther</b> — So sánh hơn bất quy tắc về khoảng cách của <i>far</i> (A là 'bố')." },
+          { id: "gd4_12", type: "mcq", prompt: "12. Lana is ______ than David.", options: ["handsome", "the more handsome", "more handsome", "the most handsome"], answer: 2, why: "<b>C. more handsome</b> — So sánh hơn với <i>than</i>, không dùng <i>the</i>." },
+          { id: "gd4_13", type: "mcq", prompt: "13. She did the test ______ I did.", options: ["as bad as", "badder than", "more badly than", "worse than"], answer: 3, why: "<b>D. worse than</b> — So sánh hơn bất quy tắc của trạng từ <i>badly</i> là <b>worse</b>." },
+          { id: "gd4_14", type: "mcq", prompt: "14. A boat is ______ than a plane.", options: ["slower", "slowest", "more slow", "more slower"], answer: 0, why: "<b>A. slower</b> — Tính từ ngắn <i>slow + er</i>." },
+          { id: "gd4_15", type: "mcq", prompt: "15. Her new house is ______ than the old one.", options: ["more comfortable", "comfortably", "more comfortabler", "comfortable"], answer: 0, why: "<b>A. more comfortable</b> — Tính từ dài → <i>more + adj</i>." },
+          { id: "gd4_16", type: "mcq", prompt: "16. Her sister dances ______ than me.", options: ["gooder", "weller", "better", "more good"], answer: 2, why: "<b>C. better</b> — Bất quy tắc của <i>well/good</i> là <b>better</b>." },
+          { id: "gd4_17", type: "mcq", prompt: "17. Her bedroom is ______ room in her house.", options: ["tidier than", "the tidiest", "the most tidy", "more tidier"], answer: 1, why: "<b>B. the tidiest</b> — So sánh nhất (<i>in her house</i>) của <i>tidy</i>." },
+          { id: "gd4_18", type: "mcq", prompt: "18. This road is ______ than that road.", options: ["narrower", "narrow", "the most narrow", "more narrower"], answer: 0, why: "<b>A. narrower</b> — Đuôi <i>-ow</i> thêm <i>-er</i>." },
+          { id: "gd4_19", type: "mcq", prompt: "19. She drives ______ her brother.", options: ["more careful than", "more carefully", "more carefully than", "as careful as"], answer: 2, why: "<b>C. more carefully than</b> — Bổ nghĩa cho động từ <i>drives</i> cần trạng từ <i>carefully</i> + <i>than</i>." },
+          { id: "gd4_20", type: "mcq", prompt: "20. It was ______ day of the year.", options: ["the colder", "the coldest", "coldest", "colder"], answer: 1, why: "<b>B. the coldest</b> — So sánh nhất (<i>of the year</i>) phải có <b>the</b>." },
+          { id: "gd4_21", type: "mcq", prompt: "21. My office is ______ away than hers.", options: ["father", "more far", "farther", "farer"], answer: 2, why: "<b>C. farther</b> — So sánh hơn bất quy tắc của <i>far</i>." },
+          { id: "gd4_22", type: "mcq", prompt: "22. Lana is ______ than David.", options: ["handsome", "the more handsome", "more handsome", "the most handsome"], answer: 2, why: "<b>C. more handsome</b>." },
+          { id: "gd4_23", type: "mcq", prompt: "23. A boat is ______ than a plane.", options: ["slower", "slowest", "more slow", "more slower"], answer: 0, why: "<b>A. slower</b>." },
+          { id: "gd4_24", type: "mcq", prompt: "24. Her new house is ______ than the old one.", options: ["more comfortable", "comfortably", "more comfortabler", "comfortable"], answer: 0, why: "<b>A. more comfortable</b>." },
+          { id: "gd4_25", type: "mcq", prompt: "25. His house is ______ away from school than mine.", options: ["farther", "far", "farrer", "furthest"], answer: 0, why: "<b>A. farther</b> — Khoảng cách xa hơn dùng <i>farther</i> (có <i>than</i>)." }
+        ]
+      },
+      {
+        title: "Ex 5: Rewrite the sentences without changing meaning (10 Qs)",
+        questions: [
+          { id: "gd5_1", type: "fill", prompt: "1. This exercise is easier than that one.\n=> That exercise is ______", answer: ["more difficult than this one", "harder than this one", "more difficult than this one.", "harder than this one."], why: "<b>more difficult than this one</b> (hoặc <i>harder than this one</i>)." },
+          { id: "gd5_2", type: "fill", prompt: "2. The black car is cheaper than the red car.\n=> The red car ______", answer: ["is more expensive than the black car", "is more expensive than the black car."], why: "<b>is more expensive than the black car.</b> (Xe đỏ đắt hơn xe đen.)" },
+          { id: "gd5_3", type: "fill", prompt: "3. This film is more interesting than that one.\n=> That film is ______", answer: ["more boring than this one", "less interesting than this one", "more boring than this one."], why: "<b>more boring than this one</b> (hoặc <i>less interesting than this one</i>)." },
+          { id: "gd5_4", type: "fill", prompt: "4. This river is longer than that one.\n=> That river is ______", answer: ["shorter than this one", "shorter than this one."], why: "<b>shorter than this one.</b> (Con sông kia ngắn hơn con sông này.)" },
+          { id: "gd5_5", type: "fill", prompt: "5. Miss Lan is older than Miss Nga.\n=> Miss Nga is ______", answer: ["younger than miss lan", "younger than miss lan."], why: "<b>younger than Miss Lan.</b> (Cô Nga trẻ hơn cô Lan.)" },
+          { id: "gd5_6", type: "fill", prompt: "6. My kitchen is smaller than yours.\n=> Your kitchen ______", answer: ["is bigger than mine", "is larger than mine", "is bigger than mine."], why: "<b>is bigger than mine.</b> (hoặc <i>is larger than mine.</i>)" },
+          { id: "gd5_7", type: "fill", prompt: "7. Her old house is bigger than her new one.\n=> Her new house ______", answer: ["is smaller than her old one", "is smaller than her old one."], why: "<b>is smaller than her old one.</b>" },
+          { id: "gd5_8", type: "fill", prompt: "8. The black dress is more expensive than the white one.\n=> The white dress ______", answer: ["is cheaper than the black one", "is cheaper than the black one."], why: "<b>is cheaper than the black one.</b>" },
+          { id: "gd5_9", type: "fill", prompt: "9. According to me, English is easier than Maths.\n=> According to me, Maths ______", answer: ["is more difficult than english", "is harder than english", "is more difficult than english."], why: "<b>is more difficult than English.</b>" },
+          { id: "gd5_10", type: "fill", prompt: "10. This computer works better than that one.\n=> That computer ______", answer: ["works worse than this one", "works worse than this one."], why: "<b>works worse than this one.</b> (Bất quy tắc: <i>better ↔ worse</i>.)" }
+        ]
+      },
+      {
+        title: "Ex 6: Advanced Comparative Practice – BÀI TẬP TỔNG HỢP NÂNG CAO (20 Qs)",
+        questions: [
+          { id: "gd6_1", type: "fill", prompt: "1. There is nothing ______ (exciting) than going on a trip.", answer: ["more exciting"], why: "Tính từ đuôi <i>-ing</i> → <b>more exciting</b>." },
+          { id: "gd6_2", type: "fill", prompt: "2. Your tee-shirt looks ______ (fantastic) with this skirt!", answer: ["more fantastic"], why: "Tính từ dài → <b>more fantastic</b>." },
+          { id: "gd6_3", type: "fill", prompt: "3. Which do you like ______ (good), fish or meat?", answer: ["better"], why: "So sánh 2 đối tượng (fish or meat) → <b>better</b>." },
+          { id: "gd6_4", type: "fill", prompt: "4. Your car is ______ (fast) than mine!", answer: ["faster"], why: "Tính từ ngắn → <b>faster</b>." },
+          { id: "gd6_5", type: "fill", prompt: "5. Gold is ______ (valuable) than silver.", answer: ["more valuable"], why: "Tính từ dài → <b>more valuable</b>." },
+          { id: "gd6_6", type: "fill", prompt: "6. New York is ______ (large) than Seattle.", answer: ["larger"], why: "Tận cùng <i>-e</i> → <b>larger</b>." },
+          { id: "gd6_7", type: "fill", prompt: "7. I think geography is much ______ (easy) than science.", answer: ["easier"], why: "Đuôi <i>-y</i> → <b>easier</b>." },
+          { id: "gd6_8", type: "fill", prompt: "8. No need to go any ______ (far).", answer: ["further", "farther"], why: "<b>further / farther</b> (không cần đi xa hơn nữa)." },
+          { id: "gd6_9", type: "fill", prompt: "9. Which is ______ (big), a tiger or a lion?", answer: ["bigger"], why: "CVC → <b>bigger</b>." },
+          { id: "gd6_10", type: "fill", prompt: "10. Mike is ______ (tall) than John, my ex-boyfriend.", answer: ["taller"], why: "Tính từ ngắn → <b>taller</b>." },
+          { id: "gd6_11", type: "fill", prompt: "11. I'd like to have ______ (long) hair. It's too short now.", answer: ["longer"], why: "Tính từ ngắn → <b>longer</b>." },
+          { id: "gd6_12", type: "fill", prompt: "12. Climbing mountains is ______ (dangerous) than hiking.", answer: ["more dangerous"], why: "Tính từ dài → <b>more dangerous</b>." },
+          { id: "gd6_13", type: "fill", prompt: "13. He was (lucky) / (late) in his life than in his youth. (gõ dạng: luckier / later)", answer: ["luckier / later", "luckier, later", "luckier - later"], why: "<b>luckier / later</b> — <i>lucky → luckier</i>, <i>late → later</i>." },
+          { id: "gd6_14", type: "fill", prompt: "14. We need a (big) table but (cheap) than yesterday. (gõ dạng: bigger / cheaper)", answer: ["bigger / cheaper", "bigger, cheaper", "bigger - cheaper"], why: "<b>bigger / cheaper</b>." },
+          { id: "gd6_15", type: "fill", prompt: "15. I think Madonna is ______ (famous) than Janet Jackson.", answer: ["more famous"], why: "<i>famous</i> luôn dùng <b>more famous</b>." },
+          { id: "gd6_16", type: "fill", prompt: "16. It's ______ (far) to the bank than I thought.", answer: ["farther", "further"], why: "Khoảng cách → <b>farther</b> (hoặc <i>further</i>)." },
+          { id: "gd6_17", type: "fill", prompt: "17. I'll talk to my mother. Her advice will be ______ (useful) than yours.", answer: ["more useful"], why: "Đuôi <i>-ful</i> → <b>more useful</b>." },
+          { id: "gd6_18", type: "fill", prompt: "18. I'm much (good) at tennis than my (old) sister. (gõ dạng: better / older hoặc better / elder)", answer: ["better / elder", "better / older", "better, elder", "better, older"], why: "<b>better / elder</b> (cùng gia đình, không có <i>than</i> ngay sau <i>elder</i>) hoặc <b>older</b>." },
+          { id: "gd6_19", type: "fill", prompt: "19. Life is ______ (complicated) than you believed it to be.", answer: ["more complicated"], why: "Tính từ dài → <b>more complicated</b>." },
+          { id: "gd6_20", type: "fill", prompt: "20. I'm a bit (thin) than my brother but he's (tall). (gõ dạng: thinner / taller)", answer: ["thinner / taller", "thinner, taller", "thinner - taller"], why: "<b>thinner / taller</b>." }
+        ]
+      }
+    ]
+  },
+  {
+    id: "pt1",
+    title: "C. Practice Test 1",
+    icon: "📝",
+    badge: "90 Qs",
+    description: "Phonetics I & II · Places · Comparatives · Reading I & II · Writing I & II",
+    groups: [
+      {
+        title: "Phonetics I: Choose /iː/ or /ɪ/ for the underlined vowel (20 words)",
+        questions: [
+          ["pt1_p1", "1. hist<span class='u-target'>o</span>ric → h<span class='u-target'>i</span>storic", 1, "/hɪˈstɒrɪk/ (âm /ɪ/ ngắn)"],
+          ["pt1_p2", "2. k<span class='u-target'>ee</span>p", 0, "/kiːp/ (ee → /iː/ dài)"],
+          ["pt1_p3", "3. p<span class='u-target'>ea</span>ceful", 0, "/ˈpiːsfʊl/ (ea → /iː/ dài)"],
+          ["pt1_p4", "4. th<span class='u-target'>i</span>nk", 1, "/θɪŋk/ (âm /ɪ/ ngắn)"],
+          ["pt1_p5", "5. c<span class='u-target'>i</span>nema", 1, "/ˈsɪnəmə/ (âm /ɪ/ ngắn)"],
+          ["pt1_p6", "6. conven<span class='u-target'>ie</span>nt", 0, "/kənˈviːniənt/ (âm /iː/ dài ở trọng âm)"],
+          ["pt1_p7", "7. b<span class='u-target'>ui</span>lding", 1, "/ˈbɪldɪŋ/ (ui → /ɪ/ ngắn)"],
+          ["pt1_p8", "8. str<span class='u-target'>ee</span>t", 0, "/striːt/ (ee → /iː/ dài)"],
+          ["pt1_p9", "9. b<span class='u-target'>u</span>sy", 1, "/ˈbɪzi/ (âm /ɪ/ ngắn)"],
+          ["pt1_p10", "10. exc<span class='u-target'>i</span>ting (đáp án đề: /ɪ/)", 1, "/ɪkˈsaɪtɪŋ/ (âm tiết không nhấn /ɪ/)"],
+          ["pt1_p11", "11. v<span class='u-target'>i</span>llage", 1, "/ˈvɪlɪdʒ/ (âm /ɪ/ ngắn)"],
+          ["pt1_p12", "12. ch<span class='u-target'>ea</span>p", 0, "/tʃiːp/ (ea → /iː/ dài)"],
+          ["pt1_p13", "13. del<span class='u-target'>i</span>cious", 1, "/dɪˈlɪʃəs/ (âm /ɪ/ ngắn)"],
+          ["pt1_p14", "14. sl<span class='u-target'>i</span>m", 1, "/slɪm/ (âm /ɪ/ ngắn)"],
+          ["pt1_p15", "15. d<span class='u-target'>i</span>fferent", 1, "/ˈdɪfrənt/ (âm /ɪ/ ngắn)"],
+          ["pt1_p16", "16. b<span class='u-target'>ea</span>ch", 0, "/biːtʃ/ (ea → /iː/ dài)"],
+          ["pt1_p17", "17. <span class='u-target'>e</span>vening", 0, "/ˈiːvnɪŋ/ (âm /iː/ dài)"],
+          ["pt1_p18", "18. s<span class='u-target'>ea</span>food", 0, "/ˈsiːfuːd/ (ea → /iː/ dài)"],
+          ["pt1_p19", "19. c<span class='u-target'>i</span>ty", 1, "/ˈsɪti/ (âm /ɪ/ ngắn)"],
+          ["pt1_p20", "20. sh<span class='u-target'>ee</span>p", 0, "/ʃiːp/ (ee → /iː/ dài)"]
+        ].map(x => ({ id: x[0], type: "mcq", htmlPrompt: true, prompt: x[1], options: ["/iː/ (long)", "/ɪ/ (short)"], answer: x[2], why: `<b>Đáp án đúng: ${x[2] === 0 ? "/iː/" : "/ɪ/"}</b> — ${x[3]}` }))
+      },
+      {
+        title: "Phonetics II: Odd one out (5 MCQs)",
+        questions: [
+          { id: "pt1_o1", type: "mcq", htmlPrompt: true, prompt: "1. Odd one out:", options: ["l<span class='u-target'>i</span>ve", "w<span class='u-target'>i</span>de", "b<span class='u-target'>i</span>cycle", "exc<span class='u-target'>i</span>ting"], answer: 0, why: "<b>A. live /lɪv/</b> (âm /ɪ/). B, C, D đều phát âm là <b>/aɪ/</b>." },
+          { id: "pt1_o2", type: "mcq", htmlPrompt: true, prompt: "2. Odd one out:", options: ["f<span class='u-target'>ee</span>t", "s<span class='u-target'>ea</span>t", "n<span class='u-target'>ea</span>r", "t<span class='u-target'>ea</span>m"], answer: 2, why: "<b>C. near /nɪə/</b> (âm /ɪə/). A, B, D đều phát âm là <b>/iː/</b>." },
+          { id: "pt1_o3", type: "mcq", htmlPrompt: true, prompt: "3. Odd one out:", options: ["bus<span class='u-target'>y</span>", "cit<span class='u-target'>y</span>", "th<span class='u-target'>i</span>nk", "terr<span class='u-target'>i</span>ble"], answer: 3, why: "<b>D. terrible /ˈterəbəl/</b> (âm yếu /ə/ trong từ điển Anh-Anh hiện đại; theo bộ đề lớp 6 chọn D)." },
+          { id: "pt1_o4", type: "mcq", htmlPrompt: true, prompt: "4. Odd one out:", options: ["gr<span class='u-target'>ea</span>t", "h<span class='u-target'>ea</span>t", "ch<span class='u-target'>ee</span>k", "p<span class='u-target'>ea</span>ceful"], answer: 0, why: "<b>A. great /ɡreɪt/</b> (âm <b>/eɪ/</b>). B, C, D đều phát âm là <b>/iː/</b>." },
+          { id: "pt1_o5", type: "mcq", htmlPrompt: true, prompt: "5. Odd one out:", options: ["h<span class='u-target'>i</span>storic", "expens<span class='u-target'>i</span>ve", "off<span class='u-target'>i</span>ce", "f<span class='u-target'>i</span>nally"], answer: 3, why: "<b>D. finally /ˈfaɪnəli/</b> (âm <b>/aɪ/</b>). A, B, C đều phát âm là <b>/ɪ/</b>." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar I: Match the place icon to its name (8 items)",
+        questions: [
+          { id: "pt1_m1", type: "mcq", prompt: "1. ⛩️ Van Mieu gate (traditional Vietnamese courtyard):", options: ["temple", "palace", "museum", "square"], answer: 0, why: "<b>temple</b> (đền/miếu — Văn Miếu)." },
+          { id: "pt1_m2", type: "mcq", prompt: "2. 🏰 Royal castle with tall towers:", options: ["temple", "palace", "cathedral", "memorial"], answer: 1, why: "<b>palace</b> (cung điện, lâu đài)." },
+          { id: "pt1_m3", type: "mcq", prompt: "3. 🦖 Dinosaur skeleton hall:", options: ["art gallery", "railway station", "museum", "square"], answer: 2, why: "<b>museum</b> (viện bảo tàng)." },
+          { id: "pt1_m4", type: "mcq", prompt: "4. 🖼️ Exhibition room with colourful paintings:", options: ["art gallery", "museum", "palace", "cathedral"], answer: 0, why: "<b>art gallery</b> (phòng triển lãm nghệ thuật)." },
+          { id: "pt1_m5", type: "mcq", prompt: "5. ⛪ Red brick church with twin steeples (Duc Ba):", options: ["memorial", "cathedral", "temple", "railway station"], answer: 1, why: "<b>cathedral</b> (nhà thờ lớn)." },
+          { id: "pt1_m6", type: "mcq", prompt: "6. 🗽 War monument ('Tổ quốc ghi công'):", options: ["memorial", "square", "palace", "museum"], answer: 0, why: "<b>memorial</b> (đài tưởng niệm)." },
+          { id: "pt1_m7", type: "mcq", prompt: "7. 🚆 Red passenger train on tracks:", options: ["bus stop", "square", "railway station", "temple"], answer: 2, why: "<b>railway station</b> (nhà ga xe lửa)." },
+          { id: "pt1_m8", type: "mcq", prompt: "8. 🇻🇳 Wide open green space in front of Ho Chi Minh Mausoleum:", options: ["art gallery", "square", "cathedral", "memorial"], answer: 1, why: "<b>square</b> (quảng trường — Quảng trường Ba Đình)." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar II: Complete sentences with the place names (8 Qs)",
+        questions: [
+          { id: "pt1_v1", type: "fill", prompt: "1. If you visit England, you can go see Buckingham ______.", answer: ["palace"], why: "<b>Buckingham Palace</b> (Cung điện Buckingham)." },
+          { id: "pt1_v2", type: "fill", prompt: "2. Duc Ba Church is regarded as the biggest ______ in Ho Chi Minh City.", answer: ["cathedral"], why: "<b>cathedral</b> (Nhà thờ Đức Bà)." },
+          { id: "pt1_v3", type: "fill", prompt: "3. Ba Dinh ______ is in front of Ho Chi Minh Mausoleum.", answer: ["square"], why: "<b>Ba Dinh Square</b> (Quảng trường Ba Đình)." },
+          { id: "pt1_v4", type: "fill", prompt: "4. The train arrives at Saigon ______ at 4 am.", answer: ["railway station"], why: "<b>railway station</b> (Ga xe lửa Sài Gòn)." },
+          { id: "pt1_v5", type: "fill", prompt: "5. The ______ was built in memory of soldiers who died in the war.", answer: ["memorial"], why: "<b>memorial</b> (đài tưởng niệm)." },
+          { id: "pt1_v6", type: "fill", prompt: "6. Her paintings are shown at Thang Long ______.", answer: ["art gallery"], why: "<b>art gallery</b> (phòng triển lãm nghệ thuật)." },
+          { id: "pt1_v7", type: "fill", prompt: "7. Van Mieu is a ______ of Confucius in Hanoi, northern Vietnam.", answer: ["temple"], why: "<b>temple</b> (Văn Miếu — đền thờ Khổng Tử)." },
+          { id: "pt1_v8", type: "fill", prompt: "8. If you are interested in the history of Vietnam War, pay a visit to the War Remnants ______.", answer: ["museum"], why: "<b>museum</b> (Bảo tàng Chứng tích Chiến tranh)." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar III: Comparative forms (10 Qs)",
+        questions: [
+          { id: "pt1_c1", type: "fill", prompt: "1. Pipo needs to work ______ (hard) than most of his friends.", answer: ["harder"], why: "<b>harder</b> (trạng từ ngắn <i>hard + er</i>)." },
+          { id: "pt1_c2", type: "fill", prompt: "2. This jacket is too small. I need a ______ (large) size.", answer: ["larger"], why: "<b>larger</b>." },
+          { id: "gd_pt1_c3", type: "fill", prompt: "3. You look ______ (thin). Have you lost weight?", answer: ["thinner"], why: "<b>thinner</b> (gấp đôi <i>n</i>)." },
+          { id: "pt1_c4", type: "fill", prompt: "4. He's not so keen on his studies. He's ______ (interested) in having a good time.", answer: ["more interested"], why: "<b>more interested</b> (đuôi <i>-ed</i>)." },
+          { id: "pt1_c5", type: "fill", prompt: "5. You'll find your way around the town ______ (easily) if you have a map.", answer: ["more easily"], why: "<b>more easily</b> (trạng từ đuôi <i>-ly</i>)." },
+          { id: "pt1_c6", type: "fill", prompt: "6. You're making too much noise. Can you be a bit ______ (quiet)?", answer: ["quieter"], why: "<b>quieter</b>." },
+          { id: "pt1_c7", type: "fill", prompt: "7. There were a lot of people on the bus. It was ______ (crowded) than usual.", answer: ["more crowded"], why: "<b>more crowded</b> (đuôi <i>-ed</i>)." },
+          { id: "pt1_c8", type: "fill", prompt: "8. You're late. I expected you to be here ______ (early).", answer: ["earlier"], why: "<b>earlier</b> (đổi <i>y</i> thành <i>i</i> + <i>er</i>)." },
+          { id: "pt1_c9", type: "fill", prompt: "9. You hardly ever write to me. Why don't you write a bit ______ (often)?", answer: ["more often"], why: "<b>more often</b>." },
+          { id: "pt1_c10", type: "fill", prompt: "10. The hotel was surprisingly cheap. I expected it to be much ______ (expensive).", answer: ["more expensive"], why: "<b>more expensive</b>." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar V: Comparative adjectives (10 Qs)",
+        questions: [
+          { id: "pt1_va1", type: "fill", prompt: "1. My dad is currently ______ (angry) than my mum.", answer: ["angrier"], why: "<b>angrier</b>." },
+          { id: "pt1_va2", type: "fill", prompt: "2. You are even ______ (late) than usual.", answer: ["later"], why: "<b>later</b>." },
+          { id: "pt1_va3", type: "fill", prompt: "3. You got 100%, you can't get a ______ (perfect) mark than that.", answer: ["more perfect"], why: "<b>more perfect</b> (tính từ dài)." },
+          { id: "pt1_va4", type: "fill", prompt: "4. I think you are getting ______ (good) than before.", answer: ["better"], why: "<b>better</b> (bất quy tắc)." },
+          { id: "pt1_va5", type: "fill", prompt: "5. Wow! You are ______ (small) than my sister.", answer: ["smaller"], why: "<b>smaller</b>." },
+          { id: "pt1_va6", type: "fill", prompt: "6. You are ______ (famous) than the President!", answer: ["more famous"], why: "<b>more famous</b>." },
+          { id: "pt1_va7", type: "fill", prompt: "7. It's ______ (far) than I originally thought.", answer: ["farther", "further"], why: "<b>farther / further</b>." },
+          { id: "pt1_va8", type: "fill", prompt: "8. I am ______ (old) than my sister.", answer: ["older"], why: "<b>older</b> (luôn dùng <i>older</i> trước <i>than</i>)." },
+          { id: "pt1_va9", type: "fill", prompt: "9. The shop owner across the street is ______ (evil) than Superman's arch nemesis.", answer: ["more evil"], why: "<b>more evil</b>." },
+          { id: "pt1_va10", type: "fill", prompt: "10. This is ______ (bad) than torture!", answer: ["worse"], why: "<b>worse</b> (bất quy tắc)." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar VI: Give the comparative forms (16 Qs)",
+        questions: [
+          ["pt1_vi1", "1. bad → ______", ["worse"]], ["pt1_vi2", "2. beautiful → ______", ["more beautiful"]],
+          ["pt1_vi3", "3. expensive → ______", ["more expensive"]], ["pt1_vi4", "4. hot → ______", ["hotter"]],
+          ["pt1_vi5", "5. clean → ______", ["cleaner"]], ["pt1_vi6", "6. big → ______", ["bigger"]],
+          ["pt1_vi7", "7. dangerous → ______", ["more dangerous"]], ["pt1_vi8", "8. nice → ______", ["nicer"]],
+          ["pt1_vi9", "9. pretty → ______", ["prettier"]], ["pt1_vi10", "10. good → ______", ["better"]],
+          ["pt1_vi11", "11. interesting → ______", ["more interesting"]], ["pt1_vi12", "12. fat → ______", ["fatter"]],
+          ["pt1_vi13", "13. happy → ______", ["happier"]], ["pt1_vi14", "14. cold → ______", ["colder"]],
+          ["pt1_vi15", "15. talkative → ______", ["more talkative"]], ["pt1_vi16", "16. far → ______", ["farther", "further"]]
+        ].map(x => ({ id: x[0], type: "fill", prompt: x[1], answer: x[2], why: `<b>Đáp án: ${x[2].join(" / ")}</b>.` }))
+      },
+      {
+        title: "Reading I: True (T) or False (F) (7 Qs)",
+        passage: PASSAGE_NEIGHBOURHOOD,
+        questions: [
+          { id: "pt1_r1", type: "mcq", prompt: "1. The neighbourhood is very noisy.", options: ["True (T)", "False (F)"], answer: 1, why: "<b>False (F)</b> — Đoạn văn ghi: <i>It is quiet but very convenient.</i>" },
+          { id: "pt1_r2", type: "mcq", prompt: "2. There are no restaurants in the neighbourhood.", options: ["True (T)", "False (F)"], answer: 1, why: "<b>False (F)</b> — Có <i>two restaurants</i> (2 nhà hàng)." },
+          { id: "pt1_r3", type: "mcq", prompt: "3. The school is far away from the neighbourhood.", options: ["True (T)", "False (F)"], answer: 0, why: "<b>True (T)</b> — Đoạn văn ghi: <i>there are no schools nearby.</i>" },
+          { id: "pt1_r4", type: "mcq", prompt: "4. The writer doesn't want a bookstore in his neighbourhood.", options: ["True (T)", "False (F)"], answer: 1, why: "<b>False (F)</b> — Tác giả rất hài lòng (<i>very satisfied of having a bookstore</i>)." },
+          { id: "pt1_r5", type: "mcq", prompt: "5. You can buy food in the grocery store.", options: ["True (T)", "False (F)"], answer: 0, why: "<b>True (T)</b> — Cửa hàng tạp hóa bán đồ ăn nhanh để nấu." },
+          { id: "pt1_r6", type: "mcq", prompt: "6. There is a large park in the neighbourhood.", options: ["True (T)", "False (F)"], answer: 1, why: "<b>False (F)</b> — Đó là một công viên nhỏ (<i>a small park</i>)." },
+          { id: "pt1_r7", type: "mcq", prompt: "7. The writer likes to live in his neighbourhood.", options: ["True (T)", "False (F)"], answer: 0, why: "<b>True (T)</b> — Đoạn văn kết: <i>it is a nice place to live.</i>" }
+        ]
+      },
+      {
+        title: "Reading II: Newquay Cloze Test (6 MCQs)",
+        passage: PASSAGE_NEWQUAY,
+        questions: [
+          { id: "pt1_rc1", type: "mcq", prompt: "Blank (1): Newquay is a small town (1) ______ the Atlantic coast...", options: ["in", "on", "at", "to"], answer: 1, why: "<b>B. on</b> — Cụm <b>on the coast</b> (ở trên bờ biển)." },
+          { id: "pt1_rc2", type: "mcq", prompt: "Blank (2): ...and is the (2) ______ place to surf in the UK.", options: ["good", "better", "best", "goodest"], answer: 2, why: "<b>C. best</b> — So sánh nhất của <i>good</i> sau <i>the</i>." },
+          { id: "pt1_rc3", type: "mcq", prompt: "Blank (3): ...lots of other things to do as (3) ______ as surfing.", options: ["well", "much", "soon", "far"], answer: 0, why: "<b>A. well</b> — Cụm cố định <b>as well as</b> (cũng như là)." },
+          { id: "pt1_rc4", type: "mcq", prompt: "Blank (4): ...but you (4) ______ always go with a special instructor.", options: ["shall", "may", "could", "should"], answer: 3, why: "<b>D. should</b> (lời khuyên an toàn: bạn nên luôn đi cùng người hướng dẫn)." },
+          { id: "pt1_rc5", type: "mcq", prompt: "Blank (5): ...visit the Blue Reef Aquarium and (5) ______ a lot of different fish...", options: ["see", "like", "get", "look"], answer: 0, why: "<b>A. see</b> (ngắm nhìn các loài cá). <i>Look</i> phải có <i>at</i>." },
+          { id: "pt1_rc6", type: "mcq", prompt: "Blank (6): You can also go (6) ______ on the beach...", options: ["horse ride", "horse riding", "riding horse", "ride horse"], answer: 1, why: "<b>B. horse riding</b> — Cụm cố định <b>go horse riding</b> (đi cưỡi ngựa)." }
+        ]
+      },
+      {
+        title: "Writing I: Rewrite sentences (10 Qs)",
+        questions: [
+          { id: "pt1_w1", type: "fill", prompt: "1. Shall we go to the Japanese Covered Bridge first?\n=> Let's ______", answer: ["go to the japanese covered bridge first", "go to the japanese covered bridge first."], why: "<b>Let's + V</b> = <b>Shall we + V?</b>" },
+          { id: "pt1_w2", type: "fill", prompt: "2. Helen's brother is shorter than her.\n=> Helen ______", answer: ["is taller than her brother", "is taller than her brother."], why: "<b>is taller than her brother.</b>" },
+          { id: "pt1_w3", type: "fill", prompt: "3. Travelling abroad for a holiday is much more expensive than travelling in your country.\n=> Travelling in your country ______", answer: ["is much cheaper than travelling abroad for a holiday", "is cheaper than travelling abroad for a holiday"], why: "<b>is much cheaper than travelling abroad for a holiday.</b>" },
+          { id: "pt1_w4", type: "fill", prompt: "4. Country life isn't as interesting as city life.\n=> City life is ______", answer: ["more interesting than country life", "more interesting than country life."], why: "<b>more interesting than country life.</b>" },
+          { id: "pt1_w5", type: "fill", prompt: "5. Would you mind telling me the way to the National Museum?\n=> Can ______", answer: ["you tell me the way to the national museum?", "you tell me the way to the national museum"], why: "<b>Can you tell me the way to the National Museum?</b>" },
+          { id: "pt1_w6", type: "fill", prompt: "6. The bus stop is in front of the hotel.\n=> The hotel ______", answer: ["is behind the bus stop", "is behind the bus stop."], why: "<b>is behind the bus stop.</b> (Trạm xe buýt ở trước → khách sạn ở sau.)" },
+          { id: "pt1_w7", type: "fill", prompt: "7. Turn left at the first traffic lights.\n=> Take ______", answer: ["the first turning on the left", "the first turning on the left."], why: "<b>the first turning on the left.</b>" },
+          { id: "pt1_w8", type: "fill", prompt: "8. The weather yesterday was worse than it is today.\n=> The weather today is ______", answer: ["better than it was yesterday", "better than yesterday"], why: "<b>better than it was yesterday.</b>" },
+          { id: "pt1_w9", type: "fill", prompt: "9. There are three supermarkets in my town.\n=> My town ______", answer: ["has three supermarkets", "has got three supermarkets"], why: "<b>has three supermarkets.</b>" },
+          { id: "pt1_w10", type: "fill", prompt: "10. The shopping mall is near the Italian restaurant.\n=> The Italian restaurant isn't ______", answer: ["far from the shopping mall", "far from the shopping mall."], why: "<b>far from the shopping mall.</b>" }
+        ]
+      },
+      {
+        title: "Writing II: Reorder words for giving directions (10 Qs)",
+        questions: [
+          { id: "pt1_ro1", type: "fill", prompt: "1. to | Good | to | evening. | cinema. | go | I | would | the | like", answer: ["good evening. i would like to go to the cinema.", "good evening i would like to go to the cinema"], why: "<b>Good evening. I would like to go to the cinema.</b>" },
+          { id: "pt1_ro2", type: "fill", prompt: "2. the | Could | me | nearest | the | you | cinema? | to | way | tell", answer: ["could you tell me the way to the nearest cinema?", "could you tell me the way to the nearest cinema"], why: "<b>Could you tell me the way to the nearest cinema?</b>" },
+          { id: "pt1_ro3", type: "fill", prompt: "3. far | drive | as | crossroads. | the | cinema? | The | Well, | as", answer: ["the cinema? well, drive as far as the crossroads."], why: "<b>The cinema? Well, drive as far as the crossroads.</b>" },
+          { id: "pt1_ro4", type: "fill", prompt: "4. then | right, | second | Turn | left. | the | take", answer: ["turn right, then take the second left.", "turn right then take the second left"], why: "<b>Turn right, then take the second left.</b>" },
+          { id: "pt1_ro5", type: "fill", prompt: "5. the | as | on | far | roundabout. | Go | straight | as", answer: ["go straight on as far as the roundabout.", "go straight on as far as the roundabout"], why: "<b>Go straight on as far as the roundabout.</b>" },
+          { id: "pt1_ro6", type: "fill", prompt: "6. the | on | exit; | your | left. | second | the | cinema | is | Take", answer: ["take the second exit; the cinema is on your left."], why: "<b>Take the second exit; the cinema is on your left.</b>" },
+          { id: "pt1_ro7", type: "fill", prompt: "7. The | right, | crossroads, | the | exit, | on | the | roundabout, | left, | second | second | the | left. | my", answer: ["at the crossroads, right, then second left, at the roundabout, second exit, on my left."], why: "Tham khảo thứ tự chỉ đường: <b>Turn right at the crossroads, take the second left, go to the roundabout, take the second exit, it's on the left.</b>" },
+          { id: "pt1_ro8", type: "fill", prompt: "8. Bye! | You're | welcome!", answer: ["you're welcome! bye!", "bye! you're welcome!"], why: "<b>You're welcome! Bye!</b>" },
+          { id: "pt1_ro9", type: "fill", prompt: "9. I | am | looking | Sir, | the | Excuse | post | me | nearest | for | office.", answer: ["excuse me sir, i am looking for the nearest post office.", "excuse me, sir, i am looking for the nearest post office."], why: "<b>Excuse me Sir, I am looking for the nearest post office.</b>" },
+          { id: "pt1_ro10", type: "fill", prompt: "10. The | Livingstone | is | in | one | nearest | Street.", answer: ["the nearest one is in livingstone street.", "the nearest one is in livingstone street"], why: "<b>The nearest one is in Livingstone Street.</b>" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "pt2",
+    title: "D. Practice Test 2",
+    icon: "🎯",
+    badge: "84 Qs",
+    description: "Phonetics (10) · Picture MCQs (6) · Grammar & Tenses · Speaking · Reading · Writing",
+    groups: [
+      {
+        title: "Part A: Phonetics – Different underlined sound (10 MCQs)",
+        questions: [
+          { id: "pt2_p1", type: "mcq", htmlPrompt: true, prompt: "1.", options: ["r<span class='u-target'>e</span>new", "p<span class='u-target'>ea</span>", "thr<span class='u-target'>ee</span>", "k<span class='u-target'>ey</span>"], answer: 0, why: "<b>A. renew /rɪˈnjuː/</b> (âm /ɪ/). B, C, D đều đọc là <b>/iː/</b>." },
+          { id: "pt2_p2", type: "mcq", htmlPrompt: true, prompt: "2.", options: ["w<span class='u-target'>i</span>g", "gr<span class='u-target'>i</span>n", "h<span class='u-target'>ea</span>t", "f<span class='u-target'>i</span>sh"], answer: 2, why: "<b>C. heat /hiːt/</b> (âm <b>/iː/</b>). A, B, D đều đọc là /ɪ/." },
+          { id: "pt2_p3", type: "mcq", htmlPrompt: true, prompt: "3.", options: ["fl<span class='u-target'>ee</span>ce", "r<span class='u-target'>e</span>turn", "mach<span class='u-target'>i</span>ne", "sc<span class='u-target'>e</span>ne"], answer: 1, why: "<b>B. return /rɪˈtɜːn/</b> (âm <b>/ɪ/</b>). A, C, D đều đọc là /iː/." },
+          { id: "pt2_p4", type: "mcq", htmlPrompt: true, prompt: "4.", options: ["n<span class='u-target'>ea</span>t", "vill<span class='u-target'>a</span>ge", "cott<span class='u-target'>a</span>ge", "short<span class='u-target'>a</span>ge"], answer: 0, why: "<b>A. neat /niːt/</b> (âm <b>/iː/</b>). B, C, D tận cùng <i>-age</i> đọc là /ɪ/." },
+          { id: "pt2_p5", type: "mcq", htmlPrompt: true, prompt: "5.", options: ["compl<span class='u-target'>e</span>te", "c<span class='u-target'>e</span>de", "r<span class='u-target'>e</span>mind", "sec<span class='u-target'>e</span>de"], answer: 2, why: "<b>C. remind /rɪˈmaɪnd/</b> (âm <b>/ɪ/</b>). A, B, D đều đọc là /iː/." },
+          { id: "pt2_p6", type: "mcq", htmlPrompt: true, prompt: "6.", options: ["bagg<span class='u-target'>a</span>ge", "br<span class='u-target'>ea</span>the", "cour<span class='u-target'>a</span>ge", "dam<span class='u-target'>a</span>ge"], answer: 1, why: "<b>B. breathe /briːð/</b> (âm <b>/iː/</b>). A, C, D đuôi <i>-age</i> đọc là /ɪ/." },
+          { id: "pt2_p7", type: "mcq", htmlPrompt: true, prompt: "7.", options: ["r<span class='u-target'>e</span>organize", "benz<span class='u-target'>e</span>ne", "keros<span class='u-target'>e</span>ne", "Vietnam<span class='u-target'>e</span>se"], answer: 0, why: "<b>A. reorganize /ˌriːˈɔːɡənaɪz/</b> (âm tiền tố <i>re-</i>). B, C, D đều có trọng âm /iː/ ở cuối." },
+          { id: "pt2_p8", type: "mcq", htmlPrompt: true, prompt: "8.", options: ["lugg<span class='u-target'>a</span>ge", "mess<span class='u-target'>a</span>ge", "cr<span class='u-target'>ea</span>ture", "voy<span class='u-target'>a</span>ge"], answer: 2, why: "<b>C. creature /ˈkriːtʃə/</b> (âm <b>/iː/</b>). A, B, D đuôi <i>-age</i> đọc là /ɪ/." },
+          { id: "pt2_p9", type: "mcq", htmlPrompt: true, prompt: "9.", options: ["<span class='u-target'>ea</span>sy", "t<span class='u-target'>ea</span>", "m<span class='u-target'>ea</span>l", "r<span class='u-target'>e</span>present"], answer: 3, why: "<b>D. represent /ˌreprɪˈzent/</b> (âm /e/ hoặc /ɪ/). A, B, C đều đọc là <b>/iː/</b>." },
+          { id: "pt2_p10", type: "mcq", htmlPrompt: true, prompt: "10.", options: ["pass<span class='u-target'>a</span>ge", "<span class='u-target'>ea</span>sy", "b<span class='u-target'>e</span>gin", "b<span class='u-target'>e</span>come"], answer: 1, why: "<b>B. easy /ˈiːzi/</b> (âm <b>/iː/</b>). A, C, D đều đọc là /ɪ/." }
+        ]
+      },
+      {
+        title: "Part B.I: Picture Context MCQs (6 MCQs)",
+        questions: [
+          { id: "pt2_pic1", type: "mcq", prompt: "1. 🥱 I'm very tired this morning. I couldn't sleep ______ last night.", options: ["good", "well", "goodly", "badly"], answer: 1, why: "<b>B. well</b> — Bổ nghĩa cho động từ <i>sleep</i> cần trạng từ <b>well</b> (ngủ ngon). Không có <i>goodly</i>." },
+          { id: "pt2_pic2", type: "mcq", prompt: "2. ✈️ Thomas lives ______ the airport.", options: ["near", "nearly", "in a near way", "mostly"], answer: 0, why: "<b>A. near</b> (giới từ: ở gần sân bay). <i>nearly</i> = gần như." },
+          { id: "pt2_pic3", type: "mcq", prompt: "3. ✍️ He can write very ______.", options: ["in a fast way", "fast", "fastily", "higher"], answer: 1, why: "<b>B. fast</b> — Trạng từ của <i>fast</i> vẫn là <b>fast</b> (không có <i>fastily</i>)." },
+          { id: "pt2_pic4", type: "mcq", prompt: "4. 🐘 An elephant is ______ than a cat.", options: ["much bigger", "much more bigger", "a little bigger", "much as big as"], answer: 0, why: "<b>A. much bigger</b> — Con voi to hơn con mèo rất nhiều." },
+          { id: "pt2_pic5", type: "mcq", prompt: "5. 😴 She is lying ______ in the new bed.", options: ["comfortablely", "in a comfortable way", "comfortability", "comfortably"], answer: 3, why: "<b>D. comfortably</b> — Trạng từ đúng của <i>comfortable</i>." },
+          { id: "pt2_pic6", type: "mcq", prompt: "6. 🎻 He likes ______. He plays it extremely beautifully.", options: ["playing football", "playing chess", "playing the piano", "playing the violin"], answer: 3, why: "<b>D. playing the violin</b> (chơi đàn vĩ cầm)." }
+        ]
+      },
+      {
+        title: "Part B.II: Comparative adjectives (10 Qs)",
+        questions: [
+          ["pt2_c1", "1. The red jacket is ______ (cheap) than the blue jacket.", ["cheaper"]],
+          ["pt2_c2", "2. The shoes are ______ (nice) than the boots.", ["nicer"]],
+          ["pt2_c3", "3. The pink socks are ______ (expensive) than the blue sweater.", ["more expensive"]],
+          ["pt2_c4", "4. The brown sweater is ______ (good) than the blue sweater.", ["better"]],
+          ["pt2_c5", "5. The chocolate looks ______ (bad) than the candy.", ["worse"]],
+          ["pt2_c6", "6. The radio is ______ (new) than the DVD player.", ["newer"]],
+          ["pt2_c7", "7. The CDs are ______ (old) than the DVDs.", ["older"]],
+          ["pt2_c8", "8. These apples are ______ (fresh) than those apples.", ["fresher"]],
+          ["pt2_c9", "9. This dress is ______ (beautiful) than that dress.", ["more beautiful"]],
+          ["pt2_c10", "10. Those green tomatoes are ______ (sweet) than the red tomatoes.", ["sweeter"]]
+        ].map(x => ({ id: x[0], type: "fill", prompt: x[1], answer: x[2], why: `<b>Đáp án: ${x[2][0]}</b>.` }))
+      },
+      {
+        title: "Part B.III: Verb Tenses (8 Qs)",
+        questions: [
+          { id: "pt2_t1", type: "fill", prompt: "1. Hoa always ______ (help) her parents on their farm in her free time.", answer: ["helps"], why: "<b>helps</b> — <i>always</i> → Hiện tại đơn, <i>Hoa</i> số ít." },
+          { id: "pt2_t2", type: "fill", prompt: "2. Our summer vacation (start) in June and (last) for almost three months. (gõ dạng: starts / lasts)", answer: ["starts / lasts", "starts, lasts"], why: "<b>starts / lasts</b> — sự thật hiển nhiên / lịch trình (HTĐ)." },
+          { id: "pt2_t3", type: "fill", prompt: "3. What do you like ______ (do) during your vacation?", answer: ["doing", "to do"], why: "<b>doing / to do</b> — sau <i>like</i> dùng V-ing hoặc to V." },
+          { id: "pt2_t4", type: "fill", prompt: "4. It's ten to seven. Hurry up or you ______ (be) late for work.", answer: ["will be"], why: "<b>will be</b> — câu mệnh lệnh + <i>or</i> + tương lai đơn." },
+          { id: "pt2_t5", type: "fill", prompt: "5. We ______ (go) swimming every afternoon.", answer: ["go"], why: "<b>go</b> — thói quen (<i>every afternoon</i>)." },
+          { id: "pt2_t6", type: "fill", prompt: "6. Hoa ______ (have) breakfast with her uncle now.", answer: ["is having"], why: "<b>is having</b> — có <i>now</i> → Hiện tại tiếp diễn." },
+          { id: "pt2_t7", type: "fill", prompt: "7. He ______ (not come) to the party tomorrow night.", answer: ["won't come", "will not come", "isn't coming"], why: "<b>won't come / will not come</b> — <i>tomorrow night</i>." },
+          { id: "pt2_t8", type: "fill", prompt: "8. They ______ (talk) about Hoa's work at the moment.", answer: ["are talking"], why: "<b>are talking</b> — có <i>at the moment</i> → Hiện tại tiếp diễn." }
+        ]
+      },
+      {
+        title: "Part B.IV: Short conversations (5 pairs)",
+        questions: [
+          { id: "pt2_sc1", type: "fill", prompt: "1. A: The country is ______ the city. (quiet) | B: Yes, the city is much ______. (gõ: quieter than / noisier)", answer: ["quieter than / noisier", "quieter than, noisier"], why: "<b>quieter than / noisier</b>." },
+          { id: "pt2_sc2", type: "fill", prompt: "2. A: The streets of New York are ______ the streets of Paris. (quiet) | B: No, they aren't. They're much ______. (gõ: quieter than / noisier)", answer: ["quieter than / noisier", "quieter than / busier"], why: "<b>quieter than / noisier (hoặc busier)</b>." },
+          { id: "pt2_sc3", type: "fill", prompt: "3. A: Paris is ______ London. (big) | B: No, it isn't. It's much ______. (gõ: bigger than / smaller)", answer: ["bigger than / smaller", "bigger than, smaller"], why: "<b>bigger than / smaller</b>." },
+          { id: "pt2_sc4", type: "fill", prompt: "4. A: The Underground in London is ______ the Metro in Paris. (good) | B: No, it isn't. It is much ______. (gõ: better than / worse)", answer: ["better than / worse", "better than, worse"], why: "<b>better than / worse</b>." },
+          { id: "pt2_sc5", type: "fill", prompt: "5. A: The Ferrari is ______ the Toyota. (fast) | B: Yes, it is ______. (gõ: faster than / much faster)", answer: ["faster than / much faster", "faster than, much faster"], why: "<b>faster than / much faster</b>." }
+        ]
+      },
+      {
+        title: "Part B.V: Multiple Choice (29 Qs — Q13 omitted in source)",
+        questions: [
+          { id: "pt2_v1", type: "mcq", prompt: "1. Mike's exam results are ______ than Nick's.", options: ["important", "good", "well", "better"], answer: 3, why: "<b>D. better</b> — Có <i>than</i> → so sánh hơn của <i>good</i>." },
+          { id: "pt2_v2", type: "mcq", prompt: "2. Susan is not happy because her results are ______ than her sister's.", options: ["bad", "good", "better", "worse"], answer: 3, why: "<b>D. worse</b> — Không vui vì kết quả tệ hơn." },
+          { id: "pt2_v3", type: "mcq", prompt: "3. ______ people own motorbikes now than ten years ago.", options: ["Many", "Much", "More", "Some"], answer: 2, why: "<b>C. More</b> — So sánh hơn với <i>than</i>." },
+          { id: "pt2_v4", type: "mcq", prompt: "4. This type of car is ______ economical than that type.", options: ["more", "much", "many", "as"], answer: 0, why: "<b>A. more</b> — <i>economical</i> là tính từ dài." },
+          { id: "pt2_v5", type: "mcq", prompt: "5. London is a ______ city with many old buildings and parks.", options: ["history", "historic", "largest", "larger"], answer: 1, why: "<b>B. historic</b> (cổ kính, có ý nghĩa lịch sử)." },
+          { id: "pt2_v6", type: "mcq", prompt: "6. ______ go past the traffic lights, and ______ turn left.", options: ["First - than", "First - then", "Then - first", "Finally - then"], answer: 1, why: "<b>B. First - then</b> (Đầu tiên... sau đó...)." },
+          { id: "pt2_v7", type: "mcq", prompt: "7. Is there a theatre ______ your neighbourhood?", options: ["in", "on", "at", "with"], answer: 0, why: "<b>A. in</b> — Cụm <i>in your neighbourhood</i>." },
+          { id: "pt2_v8", type: "mcq", prompt: "8. The cinema is ______ the corner of the street.", options: ["on", "at", "in", "into"], answer: 0, why: "<b>A. on</b> — Cụm <i>on the corner of the street</i> (ở góc phố)." },
+          { id: "pt2_v9", type: "mcq", prompt: "9. Going by taxi is more ______ than going by bus.", options: ["cheaper", "faster", "easier", "expensive"], answer: 3, why: "<b>D. expensive</b> — Sau <i>more</i> phải là tính từ dài nguyên thể." },
+          { id: "pt2_v10", type: "mcq", prompt: "10. The weather is nice, so I enjoy doing ______ activities.", options: ["outdoor", "inside", "outdoors", "boring"], answer: 0, why: "<b>A. outdoor</b> — Trước danh từ <i>activities</i> cần tính từ." },
+          { id: "pt2_v11", type: "mcq", prompt: "11. Is there a theatre ______ your neighbourhood?", options: ["at", "on", "in", "with"], answer: 2, why: "<b>C. in</b>." },
+          { id: "pt2_v12", type: "mcq", prompt: "12. ______ the second turning ______ the right.", options: ["Take - in", "Take - on", "Get - in", "Get - on"], answer: 1, why: "<b>B. Take - on</b> — Cụm chỉ đường chuẩn." },
+          { id: "pt2_v14", type: "mcq", prompt: "14. The map ______ that the art gallery is nearer than the cathedral.", options: ["speaks", "asks", "talks", "says"], answer: 3, why: "<b>D. says</b> (bản đồ cho biết/ghi rằng)." },
+          { id: "pt2_v15", type: "mcq", prompt: "15. A ______ is a place where we go to buy stamps or send letters.", options: ["library", "post office", "cinema", "school"], answer: 1, why: "<b>B. post office</b> (bưu điện)." },
+          { id: "pt2_v16", type: "mcq", prompt: "16. The air in this area is ______ with smoke from factories.", options: ["polluted", "fresh", "noisy", "clean"], answer: 0, why: "<b>A. polluted</b> (bị ô nhiễm)." },
+          { id: "pt2_v17", type: "mcq", prompt: "17. There are many shops near here, so the streets are very busy and ______ during the day.", options: ["noise", "quiet", "narrow", "noisy"], answer: 3, why: "<b>D. noisy</b> (tính từ song song với <i>busy</i>)." },
+          { id: "pt2_v18", type: "mcq", prompt: "18. It is ______ to live far from the market and the supermarket.", options: ["easy", "inconvenient", "convenient", "comfortable"], answer: 1, why: "<b>B. inconvenient</b> (bất tiện vì sống xa chợ/siêu thị)." },
+          { id: "pt2_v19", type: "mcq", prompt: "19. The people in Hoi An are incredibly ______ and ______.", options: ["friendly - help", "friendly - helpful", "friendship - helpless", "friend - helpfully"], answer: 1, why: "<b>B. friendly - helpful</b> (cả 2 đều là tính từ tích cực)." },
+          { id: "pt2_v20", type: "mcq", prompt: "20. The weather is nice, so I enjoy doing ______ activities.", options: ["outdoor", "inside", "outdoors", "boring"], answer: 0, why: "<b>A. outdoor</b>." },
+          { id: "pt2_v21", type: "mcq", prompt: "21. The cinema is ______ the corner of the street.", options: ["on", "in", "at", "into"], answer: 0, why: "<b>A. on</b>." },
+          { id: "pt2_v22", type: "mcq", prompt: "22. Going by taxi is more ______ than going by bus.", options: ["cheaper", "faster", "easier", "expensive"], answer: 3, why: "<b>D. expensive</b>." },
+          { id: "pt2_v23", type: "mcq", prompt: "23. The streets in the Old Quarter in Ha Noi are not wide. They are ______.", options: ["exciting", "noisy", "quiet", "narrow"], answer: 3, why: "<b>D. narrow</b> (chật hẹp — trái nghĩa với <i>wide</i>)." },
+          { id: "pt2_v24", type: "mcq", prompt: "24. A ______ is a place where we can buy medicines, soap, and make-up.", options: ["chemist's", "grocer's", "square", "temple"], answer: 0, why: "<b>A. chemist's</b> (hiệu thuốc)." },
+          { id: "pt2_v25", type: "mcq", prompt: "25. David's exam results are ______ than Nick's.", options: ["good", "well", "better", "important"], answer: 2, why: "<b>C. better</b>." },
+          { id: "pt2_v26", type: "mcq", prompt: "26. Janet is not happy because her results are ______ than her sister's.", options: ["bad", "good", "better", "worse"], answer: 3, why: "<b>D. worse</b>." },
+          { id: "pt2_v27", type: "mcq", prompt: "27. ______ people own motorbikes now than ten years ago.", options: ["Many", "Much", "More", "Some"], answer: 2, why: "<b>C. More</b>." },
+          { id: "pt2_v28", type: "mcq", prompt: "28. This type of car is ______ economical than that type.", options: ["much", "more", "many", "as"], answer: 1, why: "<b>B. more</b>." },
+          { id: "pt2_v29", type: "mcq", prompt: "29. ______ go past the traffic lights, and ______ turn left.", options: ["First - than", "Then - first", "First - then", "Finally - then"], answer: 2, why: "<b>C. First - then</b>." },
+          { id: "pt2_v30", type: "mcq", prompt: "30. London is a ______ city with many old buildings and beautiful parks.", options: ["history", "historic", "largest", "larger"], answer: 1, why: "<b>B. historic</b>." }
+        ]
+      },
+      {
+        title: "Part C: Speaking – Asking the way to Ben Thanh Market (8 blanks)",
+        questions: [
+          { id: "pt2_s1", type: "fill", prompt: "1. Tourist: Excuse me. Can you ______ me the way to Ben Thanh Market?", answer: ["tell", "show"], why: "<b>tell / show</b> (chỉ đường)." },
+          { id: "pt2_s2", type: "fill", prompt: "2. ...the ______ to Ben Thanh Market?", answer: ["way"], why: "<b>way</b> (the way to...)." },
+          { id: "pt2_s3", type: "fill", prompt: "3. Hoa: Go straight ______.", answer: ["ahead", "on"], why: "<b>ahead / on</b> (đi thẳng)." },
+          { id: "pt2_s4", type: "fill", prompt: "4. ______ the second turning on the right.", answer: ["take"], why: "<b>Take</b>." },
+          { id: "pt2_s5", type: "fill", prompt: "5. Take the second turning ______ the right.", answer: ["on"], why: "<b>on</b>." },
+          { id: "pt2_s6", type: "fill", prompt: "6. Tourist: Is there a post office near ______?", answer: ["here"], why: "<b>here</b>." },
+          { id: "pt2_s7", type: "fill", prompt: "7. Hoa: Oh, yes. It's opposite ______ market.", answer: ["the"], why: "<b>the</b>." },
+          { id: "pt2_s8", type: "fill", prompt: "8. Hoa: You're ______.", answer: ["welcome"], why: "<b>welcome</b> (You're welcome!)." }
+        ]
+      },
+      {
+        title: "Part D.I: Northville Cloze (5 MCQs)",
+        passage: PASSAGE_NORTHVILLE,
+        questions: [
+          { id: "pt2_r1", type: "mcq", prompt: "Blank (1): I love the village (1) ______ it is very quiet...", options: ["so", "although", "because", "but"], answer: 2, why: "<b>C. because</b> (giải thích lý do yêu ngôi làng)." },
+          { id: "pt2_r2", type: "mcq", prompt: "Blank (2): ...people look (2) ______ it with great care.", options: ["for", "at", "up", "after"], answer: 3, why: "<b>D. after</b> — <b>look after</b> (chăm sóc, giữ gìn)." },
+          { id: "pt2_r3", type: "mcq", prompt: "Blank (3): ...because everyone (3) ______ the others...", options: ["knows", "know", "is knowing", "knew"], answer: 0, why: "<b>A. knows</b> — <i>everyone</i> luôn chia động từ số ít (HTĐ)." },
+          { id: "pt2_r4", type: "mcq", prompt: "Blank (4): ...we haven't got (4) ______ cinemas or theaters.", options: ["little", "some", "any", "few"], answer: 2, why: "<b>C. any</b> — Dùng trong câu phủ định (<i>haven't got</i>)." },
+          { id: "pt2_r5", type: "mcq", prompt: "Blank (5): ...people always talk about (5) ______...", options: ["others", "other", "another", "one another"], answer: 3, why: "<b>D. one another</b> (nói chuyện về lẫn nhau)." }
+        ]
+      },
+      {
+        title: "Part D.II: London and Rome (5 Q&A)",
+        passage: PASSAGE_LONDON_ROME,
+        questions: [
+          { id: "pt2_lr1", type: "fill", prompt: "1. Which city is older?", answer: ["rome", "rome is older", "rome is older than london"], why: "<b>Rome</b> (<i>Rome is about 800 years older than London</i>)." },
+          { id: "pt2_lr2", type: "fill", prompt: "2. Which city is bigger in area and population?", answer: ["london", "london is bigger"], why: "<b>London</b>." },
+          { id: "pt2_lr3", type: "fill", prompt: "3. Is London hotter than Rome?", answer: ["no", "no, it isn't", "no it isn't"], why: "<b>No, it isn't.</b> (London colder & cooler than Rome.)" },
+          { id: "pt2_lr4", type: "fill", prompt: "4. Which city has got more rain?", answer: ["rome", "rome has got more rain"], why: "<b>Rome</b> (<i>Rome is wetter than London</i>)." },
+          { id: "pt2_lr5", type: "fill", prompt: "5. Which city is nearer the sea?", answer: ["rome", "rome is nearer the sea"], why: "<b>Rome</b>." }
+        ]
+      },
+      {
+        title: "Part E: Writing – Make comparative sentences (11 Qs)",
+        questions: [
+          ["pt2_w1", "1. I / thin / my brother.", ["i am thinner than my brother", "i'm thinner than my brother"]],
+          ["pt2_w2", "2. A lake / small / a sea.", ["a lake is smaller than a sea"]],
+          ["pt2_w3", "3. This book / good / that one.", ["this book is better than that one"]],
+          ["pt2_w4", "4. The weather here / hot / the weather in my hometown.", ["the weather here is hotter than the weather in my hometown"]],
+          ["pt2_w5", "5. A mouse / small / a cat.", ["a mouse is smaller than a cat"]],
+          ["pt2_w6", "6. The sun / big / the moon.", ["the sun is bigger than the moon"]],
+          ["pt2_w7", "7. A radio / cheap / a television.", ["a radio is cheaper than a television"]],
+          ["pt2_w8", "8. French food / good / English food.", ["french food is better than english food"]],
+          ["pt2_w9", "9. Your hair / long / my hair.", ["your hair is longer than my hair"]],
+          ["pt2_w10", "10. A mountain / high / a hill.", ["a mountain is higher than a hill"]],
+          ["pt2_w11", "11. A child / young / a man.", ["a child is younger than a man"]]
+        ].map(x => ({ id: x[0], type: "fill", prompt: x[1], answer: x[2], why: `<b>Đáp án: ${x[2][0]}.</b>` }))
+      }
+    ]
+  },
+  {
+    id: "pt3",
+    title: "E. Practice Test 3",
+    icon: "📋",
+    badge: "100+ Qs",
+    description: "Phonetics I & II (25 words) · Vocab & Grammar (68 Qs) · Reading · Writing I & II",
+    groups: [
+      {
+        title: "Phonetics I: Different sound (5 MCQs)",
+        questions: [
+          { id: "pt3_p1", type: "mcq", htmlPrompt: true, prompt: "1.", options: ["f<span class='u-target'>i</span>lm", "c<span class='u-target'>i</span>ty", "n<span class='u-target'>i</span>ce", "pol<span class='u-target'>i</span>ce"], answer: 2, why: "<b>C. nice /naɪs/</b> (âm /aɪ/). Các từ còn lại mang âm /ɪ/ hoặc /iː/." },
+          { id: "pt3_p2", type: "mcq", htmlPrompt: true, prompt: "2.", options: ["b<span class='u-target'>i</span>g", "w<span class='u-target'>i</span>de", "qu<span class='u-target'>i</span>te", "exc<span class='u-target'>i</span>ting"], answer: 0, why: "<b>A. big /bɪɡ/</b> (âm /ɪ/). B, C, D phát âm là <b>/aɪ/</b>." },
+          { id: "pt3_p3", type: "mcq", htmlPrompt: true, prompt: "3.", options: ["ch<span class='u-target'>ea</span>p", "sl<span class='u-target'>ee</span>py", "n<span class='u-target'>ea</span>r", "p<span class='u-target'>ea</span>ceful"], answer: 2, why: "<b>C. near /nɪə/</b> (âm /ɪə/). A, B, D phát âm là <b>/iː/</b>." },
+          { id: "pt3_p4", type: "mcq", htmlPrompt: true, prompt: "4.", options: ["h<span class='u-target'>ea</span>vy", "s<span class='u-target'>ea</span>", "t<span class='u-target'>ea</span>m", "str<span class='u-target'>ee</span>t"], answer: 0, why: "<b>A. heavy /ˈhevi/</b> (âm /e/). B, C, D phát âm là <b>/iː/</b>." },
+          { id: "pt3_p5", type: "mcq", htmlPrompt: true, prompt: "5.", options: ["noi<span class='u-target'>s</span>y", "expen<span class='u-target'>s</span>ive", "hou<span class='u-target'>s</span>e", "po<span class='u-target'>s</span>t"], answer: 0, why: "<b>A. noisy /ˈnɔɪzi/</b> (s phát âm là <b>/z/</b>). B, C, D đều đọc là <b>/s/</b>." }
+        ]
+      },
+      {
+        title: "Phonetics II: Sort 25 words into /iː/ or /ɪ/",
+        questions: [
+          ["slim", 1], ["tin", 1], ["teen", 0], ["milk", 1], ["meal", 0],
+          ["building", 1], ["historic", 1], ["peaceful", 0], ["busy", 1], ["expensive", 1],
+          ["live", 1], ["leave", 0], ["sit", 1], ["seat", 0], ["read", 0],
+          ["village", 1], ["river", 1], ["sea", 0], ["see", 0], ["beach", 0],
+          ["city", 1], ["street", 0], ["convenient", 0], ["difficult", 1], ["thing", 1]
+        ].map((w, i) => ({
+          id: `pt3_s${i}`, type: "mcq", prompt: `${i + 1}. "${w[0]}"`,
+          options: ["/iː/ (long)", "/ɪ/ (short)"], answer: w[1],
+          why: `<b>"${w[0]}"</b> thuộc cột <b>${w[1] === 0 ? "/iː/" : "/ɪ/"}</b>.`
+        }))
+      },
+      {
+        title: "Vocab & Grammar I: Comparative questions (10 Qs)",
+        questions: [
+          ["pt3_q1", "1. Which river is ______ (long), the Red River or the Mekong River?", ["longer"]],
+          ["pt3_q2", "2. Which country is ______ (big), China or Viet Nam?", ["bigger"]],
+          ["pt3_q3", "3. Which animals are ______ (intelligent), dogs or dolphins?", ["more intelligent"]],
+          ["pt3_q4", "4. Which animals are ______ (fast), cats or horses?", ["faster"]],
+          ["pt3_q5", "5. Which is ______ (heavy), water or oil?", ["heavier"]],
+          ["pt3_q6", "6. Which month in Viet Nam is ______ (cold), October or December?", ["colder"]],
+          ["pt3_q7", "7. Which language is ______ (difficult), Chinese or English?", ["more difficult"]],
+          ["pt3_q8", "8. Which city is ______ (old), London or Rome?", ["older"]],
+          ["pt3_q9", "9. Which city is ______ (big), New York or Paris?", ["bigger"]],
+          ["pt3_q10", "10. Which mountain is ______ (high), Mount Everest or Mount Fuji?", ["higher"]]
+        ].map(x => ({ id: x[0], type: "fill", prompt: x[1], answer: x[2], why: `<b>Đáp án: ${x[2][0]}</b>.` }))
+      },
+      {
+        title: "Vocab & Grammar II: Word box comparatives (10 Qs)",
+        questions: [
+          { id: "pt3_wb1", type: "fill", prompt: "1. In Canada, January is ______ March. (box: cold)", answer: ["colder than"], why: "<b>colder than</b>." },
+          { id: "pt3_wb2", type: "fill", prompt: "2. I think that good health is ______ money. (important)", answer: ["more important than"], why: "<b>more important than</b>." },
+          { id: "pt3_wb3", type: "fill", prompt: "3. You look ______. Have you lost weight? (thin)", answer: ["thinner"], why: "<b>thinner</b>." },
+          { id: "pt3_wb4", type: "fill", prompt: "4. I couldn't get a seat in the restaurant. It was ______ usual. (crowded)", answer: ["more crowded than"], why: "<b>more crowded than</b>." },
+          { id: "pt3_wb5", type: "fill", prompt: "5. Mountains are ______ hills. (high)", answer: ["higher than"], why: "<b>higher than</b>." },
+          { id: "pt3_wb6", type: "fill", prompt: "6. I think people in villages are ______ people in big cities. (friendly)", answer: ["friendlier than"], why: "<b>friendlier than</b>." },
+          { id: "pt3_wb7", type: "fill", prompt: "7. My exam results were ______ I expected. (bad)", answer: ["worse than"], why: "<b>worse than</b>." },
+          { id: "pt3_wb8", type: "fill", prompt: "8. I think New York is ______ Houston. (exciting)", answer: ["more exciting than"], why: "<b>more exciting than</b>." },
+          { id: "pt3_wb9", type: "fill", prompt: "9. These trousers are too wide. Do you have any that are ______? (narrow)", answer: ["narrower"], why: "<b>narrower</b>." },
+          { id: "pt3_wb10", type: "fill", prompt: "10. I like my new dictionary. It is ______ the last one. (useful)", answer: ["more useful than"], why: "<b>more useful than</b>." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar III: Prepositions (8 Qs)",
+        questions: [
+          { id: "pt3_pr1", type: "fill", prompt: "1. Are you interested ______ history?", answer: ["in"], why: "<b>be interested in</b>." },
+          { id: "pt3_pr2", type: "fill", prompt: "2. Is she good ______ English?", answer: ["at"], why: "<b>be good at</b>." },
+          { id: "pt3_pr3", type: "fill", prompt: "3. I agree ______ you about that.", answer: ["with"], why: "<b>agree with sb</b>." },
+          { id: "pt3_pr4", type: "fill", prompt: "4. The beef is on the table ______ the eggs and the fish.", answer: ["between"], why: "<b>between A and B</b>." },
+          { id: "pt3_pr5", type: "fill", prompt: "5. My father always goes to work ______ car.", answer: ["by"], why: "<b>by car</b>." },
+          { id: "pt3_pr6", type: "fill", prompt: "6. I'm looking ______ chocolates.", answer: ["for"], why: "<b>look for</b> (tìm kiếm)." },
+          { id: "pt3_pr7", type: "fill", prompt: "7. She wants a sandwich and a glass (of) lemon juice (for) her lunch. (gõ: of / for)", answer: ["of / for", "of, for"], why: "<b>of / for</b>." },
+          { id: "pt3_pr8", type: "fill", prompt: "8. Come ______ me. We need some cold drinks.", answer: ["with"], why: "<b>Come with me</b>." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar IV: Identify and correct mistakes (10 Qs)",
+        questions: [
+          { id: "pt3_er1", type: "fill", prompt: "1. Ba often does his homeworks in the evening. → Sửa thành:", answer: ["homework"], why: "<i>homework</i> là danh từ không đếm được → <b>homework</b>." },
+          { id: "pt3_er2", type: "fill", prompt: "2. They aren't go to bed at 9 o'clock. → Sửa thành:", answer: ["don't go", "do not go"], why: "Động từ thường dùng trợ động từ <b>don't go</b>." },
+          { id: "pt3_er3", type: "fill", prompt: "3. My sister is over there. She stands near the window. → Sửa thành:", answer: ["is standing"], why: "Đang diễn ra → Hiện tại tiếp diễn <b>is standing</b>." },
+          { id: "pt3_er4", type: "fill", prompt: "4. Her garden is big. It's a garden big. → Sửa thành:", answer: ["big garden"], why: "Tính từ đứng trước danh từ → <b>big garden</b>." },
+          { id: "pt3_er5", type: "fill", prompt: "5. Which language is difficul, English or Chinese? → Sửa thành:", answer: ["difficult", "more difficult"], why: "Sai chính tả <i>difficul</i> → <b>more difficult</b>." },
+          { id: "pt3_er6", type: "fill", prompt: "6. My father never have lunch at home. → Sửa thành:", answer: ["has"], why: "<i>My father</i> số ít → <b>has</b>." },
+          { id: "pt3_er7", type: "fill", prompt: "7. Summer is hoter than winter. → Sửa thành:", answer: ["hotter"], why: "Gấp đôi phụ âm <i>t</i> → <b>hotter</b>." },
+          { id: "pt3_er8", type: "fill", prompt: "8. Do you know how many teachers does your school have? → Sửa thành:", answer: ["your school has"], why: "Câu hỏi gián tiếp không đảo trợ động từ → <b>your school has</b>." },
+          { id: "pt3_er9", type: "fill", prompt: "9. People in the countryside is friendlier than in the city. → Sửa thành:", answer: ["are"], why: "<i>People</i> là số nhiều → <b>are</b>." },
+          { id: "pt3_er10", type: "fill", prompt: "10. Would you like any sugar? – Yes, please. → Sửa thành:", answer: ["some"], why: "Câu mời lịch sự dùng <b>some</b>." }
+        ]
+      },
+      {
+        title: "Vocab & Grammar V: Multiple Choice (30 Qs)",
+        questions: [
+          { id: "pt3_m1", type: "mcq", prompt: "1. My father works ______ a factory.", options: ["on", "in", "with", "by"], answer: 1, why: "<b>B. in</b> (<i>work in a factory</i>)." },
+          { id: "pt3_m2", type: "mcq", prompt: "2. Which shirt is ______, this one or that one?", options: ["cheap", "the cheapest", "cheaper", "more cheap"], answer: 2, why: "<b>C. cheaper</b> (so sánh 2 vật)." },
+          { id: "pt3_m3", type: "mcq", prompt: "3. There are 25 boys in my class. Son is ______.", options: ["the youngest", "younger", "young", "the most young"], answer: 0, why: "<b>A. the youngest</b> (so sánh nhất trong 25 bạn)." },
+          { id: "pt3_m4", type: "mcq", prompt: "4. I live ______ 26 Tran Hung Dao Street.", options: ["in", "on", "at", "from"], answer: 2, why: "<b>C. at</b> (+ số nhà cụ thể)." },
+          { id: "pt3_m5", type: "mcq", prompt: "5. Lan is ______ at English than my sister.", options: ["good", "better", "beat", "the best"], answer: 1, why: "<b>B. better</b>." },
+          { id: "pt3_m6", type: "mcq", prompt: "6. My new house is ______ than the other one.", options: ["more convenient", "convenient", "the convenient", "most convenient"], answer: 0, why: "<b>A. more convenient</b>." },
+          { id: "pt3_m7", type: "mcq", prompt: "7. I think swimming is ______ than other sports.", options: ["exciting", "the most exciting", "excited", "more exciting"], answer: 3, why: "<b>D. more exciting</b>." },
+          { id: "pt3_m8", type: "mcq", prompt: "8. I live ______ Da Nang City.", options: ["at", "on", "in", "near"], answer: 2, why: "<b>C. in</b> (+ tên thành phố)." },
+          { id: "pt3_m9", type: "mcq", prompt: "9. He is ______ than my mother.", options: ["funnier", "fun", "the funny", "funny"], answer: 0, why: "<b>A. funnier</b>." },
+          { id: "pt3_m10", type: "mcq", prompt: "10. These cases are ______ than mine.", options: ["heavy", "heavier", "heavily", "more heavy"], answer: 1, why: "<b>B. heavier</b>." },
+          { id: "pt3_m11", type: "mcq", prompt: "11. I like English ______ French.", options: ["better than", "more", "less", "gooder than"], answer: 0, why: "<b>A. better than</b>." },
+          { id: "pt3_m12", type: "mcq", prompt: "12. The town was nearer ______ we thought it would be.", options: ["then", "that", "as", "than"], answer: 3, why: "<b>D. than</b>." },
+          { id: "pt3_m13", type: "mcq", prompt: "13. The economic conditions today are ______ they were in the past.", options: ["much better than", "much more good", "much better", "the best than"], answer: 0, why: "<b>A. much better than</b>." },
+          { id: "pt3_m14", type: "mcq", prompt: "14. My car is ______ yours.", options: ["more fast and economical than", "more fast and more economical than", "faster and economical as", "faster and more economical than"], answer: 3, why: "<b>D. faster and more economical than</b>." },
+          { id: "pt3_m15", type: "mcq", prompt: "15. Of the two sisters, Linda ______.", options: ["is beautiful", "the most beautiful", "is more beautiful", "is so beautiful as"], answer: 2, why: "<b>C. is more beautiful</b> (so sánh 2 người)." },
+          { id: "pt3_m16", type: "mcq", prompt: "16. The lab is ______ from the bus stop than the library.", options: ["far", "farther", "further", "B and C"], answer: 3, why: "<b>D. B and C</b> (<i>farther</i> hoặc <i>further</i>)." },
+          { id: "pt3_m17", type: "mcq", prompt: "17. ______ me to Bo Ly Pagoda with you?", options: ["Do you take", "Are you take", "You take", "Will you take"], answer: 3, why: "<b>D. Will you take</b> (lời đề nghị/yêu cầu lịch sự)." },
+          { id: "pt3_m18", type: "mcq", prompt: "18. ______ nice the weather is!", options: ["What", "How", "Which", "Who"], answer: 1, why: "<b>B. How</b> — Câu cảm thán: <b>How + adj + S + V!</b>" },
+          { id: "pt3_m19", type: "mcq", prompt: "19. This book ______ to me. It's his.", options: ["doesn't belong", "belongs not", "not belongs", "isn't belong"], answer: 0, why: "<b>A. doesn't belong</b>." },
+          { id: "pt3_m20", type: "mcq", prompt: "20. Our father swims ______ than we do.", options: ["good", "well", "more well", "better"], answer: 3, why: "<b>D. better</b>." },
+          { id: "pt3_m21", type: "mcq", prompt: "21. We always help our Mum ______ the housework.", options: ["for", "with", "done", "about"], answer: 1, why: "<b>B. with</b> (<i>help sb with sth</i>)." },
+          { id: "pt3_m22", type: "mcq", prompt: "22. Mai is ______ than her sister.", options: ["prettier", "pretty", "prettiest", "more prettier"], answer: 0, why: "<b>A. prettier</b>." },
+          { id: "pt3_m23", type: "mcq", prompt: "23. How about ______ me a hand?", options: ["to giving", "give", "giving", "you giving"], answer: 2, why: "<b>C. giving</b> (<i>How about + V-ing</i>)." },
+          { id: "pt3_m24", type: "mcq", prompt: "24. I don't feel very ______. I think I'll have to see the doctor.", options: ["strong", "healthy", "good", "well"], answer: 3, why: "<b>D. well</b> (chỉ sức khỏe: <i>feel well</i>)." },
+          { id: "pt3_m25", type: "mcq", prompt: "25. David's exam results are ______ than Nick's.", options: ["good", "well", "better", "important"], answer: 2, why: "<b>C. better</b>." },
+          { id: "pt3_m26", type: "mcq", prompt: "26. Janet is not happy because her results are ______ than her sister's.", options: ["bad", "good", "better", "worse"], answer: 3, why: "<b>D. worse</b>." },
+          { id: "pt3_m27", type: "mcq", prompt: "27. ______ people own motorbikes now than ten years ago.", options: ["Many", "Much", "More", "Some"], answer: 2, why: "<b>C. More</b>." },
+          { id: "pt3_m28", type: "mcq", prompt: "28. This type of car is ______ economical than that type.", options: ["more", "much", "many", "as"], answer: 0, why: "<b>A. more</b>." },
+          { id: "pt3_m29", type: "mcq", prompt: "29. ______ go past the traffic lights, and ______ turn left.", options: ["First - than", "First - then", "Then - first", "Finally - then"], answer: 1, why: "<b>B. First - then</b>." },
+          { id: "pt3_m30", type: "mcq", prompt: "30. London is a ______ city with many old buildings and beautiful parks.", options: ["history", "historic", "largest", "larger"], answer: 1, why: "<b>B. historic</b>." }
+        ]
+      },
+      {
+        title: "Writing II: Rewrite with the CAPITAL word (9 Qs)",
+        questions: [
+          { id: "pt3_rw1", type: "fill", prompt: "1. How about playing volleyball for a change? (SHALL)", answer: ["shall we play volleyball for a change?", "shall we play volleyball for a change"], why: "<b>Shall we play volleyball for a change?</b>" },
+          { id: "pt3_rw2", type: "fill", prompt: "2. Do you want to go for lunch now? (WOULD)", answer: ["would you like to go for lunch now?", "would you like to go for lunch now"], why: "<b>Would you like to go for lunch now?</b>" },
+          { id: "pt3_rw3", type: "fill", prompt: "3. Can you tell me the way to the nearest post office? (HOW)", answer: ["can you tell me how to get to the nearest post office?", "how can i get to the nearest post office?"], why: "<b>Can you tell me how to get to the nearest post office?</b>" },
+          { id: "pt3_rw4", type: "fill", prompt: "4. The first question was easier than the second one. (DIFFICULT)", answer: ["the second question was more difficult than the first one"], why: "<b>The second question was more difficult than the first one.</b>" },
+          { id: "pt3_rw5", type: "fill", prompt: "5. I expected my exam results to be better. (THAN)", answer: ["my exam results were worse than i expected"], why: "<b>My exam results were worse than I expected.</b>" },
+          { id: "pt3_rw6", type: "fill", prompt: "6. The bookstore is at the side of the grocery store. (NEXT)", answer: ["the bookstore is next to the grocery store"], why: "<b>The bookstore is next to the grocery store.</b>" },
+          { id: "pt3_rw7", type: "fill", prompt: "7. Dave doesn't earn as much money as his wife. (MORE)", answer: ["dave's wife earns more money than him", "dave's wife earns more money than dave"], why: "<b>Dave's wife earns more money than him (Dave).</b>" },
+          { id: "pt3_rw8", type: "fill", prompt: "8. Could you close that window, please? (MIND)", answer: ["would you mind closing that window?", "do you mind closing that window?"], why: "<b>Would you mind closing that window?</b>" },
+          { id: "pt3_rw9", type: "fill", prompt: "9. The sun is hotter than the moon. (COLD)", answer: ["the moon is colder than the sun"], why: "<b>The moon is colder than the sun.</b>" }
+        ]
+      }
+    ]
+  },
+  {
+    id: "test1",
+    title: "F. Unit 4 Test 1",
+    icon: "🏆",
+    badge: "50 Qs",
+    description: "Complete 50-question Test: Phonetics · Vocab/Grammar · Speaking · Reading · Writing",
+    groups: [
+      {
+        title: "Part A: Phonetics (Q1–Q5)",
+        questions: [
+          { id: "u4_1", type: "mcq", htmlPrompt: true, prompt: "1. Different sound:", options: ["p<span class='u-target'>i</span>cture", "t<span class='u-target'>i</span>cket", "l<span class='u-target'>i</span>tter", "c<span class='u-target'>i</span>nema"], answer: 3, why: "<b>D. cinema</b> (theo đáp án bộ đề gốc; lưu ý trong UK chuẩn cả 4 đều có /ɪ/ ở âm tiết đầu)." },
+          { id: "u4_2", type: "mcq", htmlPrompt: true, prompt: "2. Different sound:", options: ["t<span class='u-target'>ea</span>ch", "h<span class='u-target'>ea</span>rt", "p<span class='u-target'>ea</span>ch", "t<span class='u-target'>ea</span>m"], answer: 1, why: "<b>B. heart /hɑːt/</b> (âm <b>/ɑː/</b>). A, C, D đều đọc là <b>/iː/</b>." },
+          { id: "u4_3", type: "mcq", htmlPrompt: true, prompt: "3. Different sound:", options: ["b<span class='u-target'>u</span>siness", "b<span class='u-target'>u</span>s", "n<span class='u-target'>u</span>mber", "st<span class='u-target'>u</span>dy"], answer: 0, why: "<b>A. business /ˈbɪznəs/</b> (âm <b>/ɪ/</b>). B, C, D đều đọc là <b>/ʌ/</b>." },
+          { id: "u4_4", type: "mcq", prompt: "4. Different primary stress:", options: ["football", "compare", "ceiling", "table"], answer: 1, why: "<b>B. compare /kəmˈpeə/</b> (nhấn âm <b>2</b>). A, C, D nhấn âm 1." },
+          { id: "u4_5", type: "mcq", prompt: "5. Different primary stress:", options: ["cleaning", "duty", "beauty", "pollute"], answer: 3, why: "<b>D. pollute /pəˈluːt/</b> (nhấn âm <b>2</b>). A, B, C nhấn âm 1." }
+        ]
+      },
+      {
+        title: "Part B: Comparatives, Mistakes & Word Forms (Q6–Q17)",
+        questions: [
+          { id: "u4_6", type: "fill", prompt: "6. John is ______ (tall) than his sister.", answer: ["taller"], why: "<b>taller</b>." },
+          { id: "u4_7", type: "fill", prompt: "7. I'm ______ (interested) in music than sport.", answer: ["more interested"], why: "<b>more interested</b>." },
+          { id: "u4_8", type: "fill", prompt: "8. Big cars that use a lot of petrol are ______ (popular) now than twenty years ago.", answer: ["less popular", "more popular"], why: "<b>less popular</b> (ít phổ biến hơn vì tốn xăng — hoặc <i>more popular</i> theo ngữ pháp thuần)." },
+          { id: "u4_9", type: "fill", prompt: "9. It's ______ (cold) today than yesterday.", answer: ["colder"], why: "<b>colder</b>." },
+          { id: "u4_10", type: "fill", prompt: "10. It was a ______ (long) holiday than the one we had last year.", answer: ["longer"], why: "<b>longer</b>." },
+          { id: "u4_11", type: "fill", prompt: "11. Mistake: That is my husband over there. He stands near the window. → Sửa thành:", answer: ["is standing"], why: "<b>is standing</b> (đang đứng ở kia — HTTD)." },
+          { id: "u4_12", type: "fill", prompt: "12. Mistake: We no wear uniform at our school. → Sửa thành:", answer: ["don't wear", "do not wear"], why: "<b>don't wear</b>." },
+          { id: "u4_13", type: "fill", prompt: "13. Mistake: How many childs does your sister have? → Sửa thành:", answer: ["children"], why: "<b>children</b> (số nhiều bất quy tắc của <i>child</i>)." },
+          { id: "u4_14", type: "fill", prompt: "14. Check: Living in the countryside is quieter than living in the city. (gõ: correct / ok)", answer: ["correct", "ok", "no error", "quieter"], why: "Câu này <b>đúng ngữ pháp</b> (<i>quieter than</i>)." },
+          { id: "u4_15", type: "fill", prompt: "15. Mistake: Tim and Tom are having blond hair and blue eyes. → Sửa thành:", answer: ["have"], why: "<b>have</b> (chỉ đặc điểm sở hữu không dùng thì tiếp diễn)." },
+          { id: "u4_16", type: "fill", prompt: "16. It is a great ______ (convenient) to have the school so near.", answer: ["convenience"], why: "<b>convenience</b> (sau <i>a great</i> cần danh từ)." },
+          { id: "u4_17", type: "fill", prompt: "17. The area is of special ______ (history) interest.", answer: ["historical", "historic"], why: "<b>historical / historic</b> (trước danh từ <i>interest</i> cần tính từ)." }
+        ]
+      },
+      {
+        title: "Part B: Multiple Choice (Q18–Q28)",
+        questions: [
+          { id: "u4_18", type: "mcq", prompt: "18. ______ the second turning ______ the right.", options: ["Take - in", "Take - on", "Get - in", "Get - on"], answer: 1, why: "<b>B. Take - on</b>." },
+          { id: "u4_19", type: "mcq", prompt: "19. Can you ______ us the ______ to the post office?", options: ["show - road", "show - street", "tell - road", "tell - way"], answer: 3, why: "<b>D. tell - way</b> (<i>tell sb the way to...</i>)." },
+          { id: "u4_20", type: "mcq", prompt: "20. A ______ is a place where we go to buy stamps or send letters.", options: ["library", "post office", "cinema", "school"], answer: 1, why: "<b>B. post office</b>." },
+          { id: "u4_21", type: "mcq", prompt: "21. The streets are very busy and ______ during the day.", options: ["noise", "narrow", "quiet", "noisy"], answer: 3, why: "<b>D. noisy</b>." },
+          { id: "u4_22", type: "mcq", prompt: "22. This street is ______ than that one.", options: ["more crowded", "most crowded", "the crowded", "crowded"], answer: 0, why: "<b>A. more crowded</b>." },
+          { id: "u4_23", type: "mcq", prompt: "23. The cinema is to the left ______ the art gallery.", options: ["in", "to", "of", "on"], answer: 2, why: "<b>C. of</b> (<i>to the left of...</i>)." },
+          { id: "u4_24", type: "mcq", prompt: "24. Which shirt is ______, this one or that one?", options: ["cheap", "the cheapest", "cheaper", "more cheap"], answer: 2, why: "<b>C. cheaper</b>." },
+          { id: "u4_25", type: "mcq", prompt: "25. Nam ______ his exercise at the moment.", options: ["is writting", "is writing", "writes", "will write"], answer: 1, why: "<b>B. is writing</b> (bỏ <i>e</i> khi thêm <i>-ing</i>, không gấp đôi <i>t</i>)." },
+          { id: "u4_26", type: "mcq", prompt: "26. Italian food is ______ than American food.", options: ["good", "better", "gooder", "beter"], answer: 1, why: "<b>B. better</b>." },
+          { id: "u4_27", type: "mcq", prompt: "27. My neighbourhood is very ______ because everything is near my house.", options: ["convenient", "exciting", "comfortable", "inconvenient"], answer: 0, why: "<b>A. convenient</b>." },
+          { id: "u4_28", type: "mcq", prompt: "28. My car is ______ yours.", options: ["more fast and economical than", "more fast and more economical than", "faster and economical as", "faster and more economical than"], answer: 3, why: "<b>D. faster and more economical than</b>." }
+        ]
+      },
+      {
+        title: "Part C: Speaking (Q29–Q30)",
+        questions: [
+          { id: "u4_29", type: "mcq", prompt: "29. \"Is there a supermarket in your neighbourhood?\" – \"______\"", options: ["No, it isn't. The supermarket is near my house.", "Yes. There is one not far from my house.", "There is a supermarket in my neighbourhood.", "The supermarket is opposite the park."], answer: 1, why: "<b>B. Yes. There is one not far from my house.</b> (Trả lời đúng mẫu câu hỏi <i>Is there...?</i>)." },
+          { id: "u4_30", type: "mcq", prompt: "30. \"Why don't you come over and see the new film with me?\" – \"______\"", options: ["I'm afraid not.", "Great, I'd love to.", "Sure. Please do.", "Wow! I didn't realize that."], answer: 1, why: "<b>B. Great, I'd love to.</b> (Lời nhận lời tự nhiên cho lời rủ <i>Why don't you...?</i>)." }
+        ]
+      },
+      {
+        title: "Part D: Reading 1 – London Suburbs (Q31–Q35)",
+        passage: PASSAGE_LONDON_SUBURBS,
+        questions: [
+          { id: "u4_31", type: "mcq", prompt: "31. Where do most people who work in London prefer to live?", options: ["London", "London's suburbs", "London's town", "London's urban areas"], answer: 1, why: "<b>B. London's suburbs</b> (<i>prefer to live outside it</i>)." },
+          { id: "u4_32", type: "mcq", prompt: "32. Why do they have to get up early in the morning?", options: ["Because they have to catch the early train or bus.", "Because they want to avoid traffic jam.", "Because they live far from train or bus station.", "Because it takes them a lot of time to get to their offices, factories or schools."], answer: 3, why: "<b>D</b> (phải đi tàu/xe vào trung tâm tốn nhiều thời gian)." },
+          { id: "u4_33", type: "mcq", prompt: "33. What are the advantages of living outside London?", options: ["Houses are cheap", "There's peace and quiet", "Air is fresh", "All are correct"], answer: 3, why: "<b>D. All are correct</b> (cả 3 lợi ích đều có trong bài)." },
+          { id: "u4_34", type: "mcq", prompt: "34. The phrasal verb \"come up\" means ______.", options: ["rise", "happen", "appear", "reach"], answer: 2, why: "<b>C. appear</b> (hoa và rau mọc lên/xuất hiện)." },
+          { id: "u4_35", type: "mcq", prompt: "35. Which of the following is NOT true?", options: ["People in the country can sleep well", "People in the country usually spend their free time gardening", "People in the country get fresh air", "People in the country get peace and quiet"], answer: 1, why: "<b>B</b> — Bài ghi <i>If one likes gardens</i> (chỉ nếu ai thích làm vườn), không phải ai cũng làm vườn." }
+        ]
+      },
+      {
+        title: "Part D: Reading 2 – Erik's Neighbourhood Cloze (Q36–Q40)",
+        passage: PASSAGE_ERIK,
+        questions: [
+          { id: "u4_36", type: "mcq", prompt: "Blank (36): I live in (36) ______ apartment...", options: ["a", "an", "the", "X"], answer: 1, why: "<b>B. an</b> — trước nguyên âm <i>a</i> của <i>apartment</i>." },
+          { id: "u4_37", type: "mcq", prompt: "Blank (37): ...in a big city, (37) ______ my neighborhood is not a noisy place.", options: ["but", "because", "so", "and"], answer: 0, why: "<b>A. but</b> (hai vế tương phản: thành phố lớn nhưng không ồn)." },
+          { id: "u4_38", type: "mcq", prompt: "Blank (38): There (38) ______ lots of trees and flowers...", options: ["is", "are", "was", "be"], answer: 1, why: "<b>B. are</b> (<i>lots of trees</i> số nhiều)." },
+          { id: "u4_39", type: "mcq", prompt: "Blank (39): My sister and I often (39) ______ there after school.", options: ["plays", "playing", "to play", "play"], answer: 3, why: "<b>D. play</b> (chủ ngữ số nhiều + <i>often</i> → HTĐ)." },
+          { id: "u4_40", type: "mcq", prompt: "Blank (40): ...go to the cinema (40) ______ the supermarket...", options: ["next", "between", "among", "opposite"], answer: 3, why: "<b>D. opposite</b> (đối diện siêu thị; <i>next</i> thiếu <i>to</i>)." }
+        ]
+      },
+      {
+        title: "Part E: Writing (Q41–Q50)",
+        questions: [
+          { id: "u4_41", type: "fill", prompt: "41. A house in the city is more expensive than a house in the country. (CHEAP)", answer: ["a house in the country is cheaper than a house in the city"], why: "<b>A house in the country is cheaper than a house in the city.</b>" },
+          { id: "u4_42", type: "fill", prompt: "42. The air in the city is more polluted than the air in the country. (FRESH)", answer: ["the air in the country is fresher than the air in the city"], why: "<b>The air in the country is fresher than the air in the city.</b>" },
+          { id: "u4_43", type: "fill", prompt: "43. Life in the city is more interesting than life in a small village. (BORING)", answer: ["life in a small village is more boring than life in the city"], why: "<b>Life in a small village is more boring than life in the city.</b>" },
+          { id: "u4_44", type: "fill", prompt: "44. The first question in the test was easier than the second one. (DIFFICULT)", answer: ["the second question in the test was more difficult than the first one"], why: "<b>The second question in the test was more difficult than the first one.</b>" },
+          { id: "u4_45", type: "fill", prompt: "45. The bookstore is at the side of the grocery store. (NEXT)", answer: ["the bookstore is next to the grocery store"], why: "<b>The bookstore is next to the grocery store.</b>" },
+          { id: "u4_46", type: "fill", prompt: "46. My sister walks to the supermarket.", answer: ["my sister goes to the supermarket on foot"], why: "<b>My sister goes to the supermarket on foot.</b>" },
+          { id: "u4_47", type: "fill", prompt: "47. Tom drives to work every morning.", answer: ["tom goes to work by car every morning"], why: "<b>Tom goes to work by car every morning.</b>" },
+          { id: "u4_48", type: "fill", prompt: "48. Does Phong's school have 40 classrooms?", answer: ["are there 40 classrooms in phong's school?", "are there 40 classrooms in phong's school"], why: "<b>Are there 40 classrooms in Phong's school?</b>" },
+          { id: "u4_49", type: "fill", prompt: "49. This house is smaller than my house.", answer: ["my house is bigger than this house"], why: "<b>My house is bigger than this house.</b>" },
+          { id: "u4_50", type: "fill", prompt: "50. This building isn't as high as that building.", answer: ["that building is higher than this building"], why: "<b>That building is higher than this building.</b>" }
+        ]
+      }
+    ]
+  }
+];
+
+/* ============================================================================
+   6. STATE, AUDIO (en-GB) & SFX
+============================================================================ */
+let activeSectionId = "theory";
+let wordLookupMode = true;
+let sfxEnabled = true;
+let xp = 0;
+let streak = 0;
+let currentPopupWord = "";
+let currentPopupPhrase = "";
+const state = {};
+
+function getSectionStats(section) {
+  let total = 0, answered = 0, correct = 0;
+  (section.groups || []).forEach(g => {
+    g.questions.forEach(q => {
+      total++;
+      const st = state[q.id];
+      if (st && st.checked) { answered++; if (st.correct) correct++; }
+    });
+  });
+  return { total, answered, correct };
+}
+
+function playSfx(type) {
+  if (!sfxEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    if (type === "correct") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+      osc.start(); osc.stop(ctx.currentTime + 0.34);
+    } else {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+      osc.start(); osc.stop(ctx.currentTime + 0.28);
+    }
+  } catch (e) {}
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-GB";
+    u.rate = 0.92;
+    const voices = window.speechSynthesis.getVoices();
+    const pref = voices.find(v => v.lang === "en-GB") || voices.find(v => v.lang.startsWith("en-GB")) || voices.find(v => v.lang.startsWith("en"));
+    if (pref) u.voice = pref;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+}
+
+/* ============================================================================
+   7. WORD TOKENIZER & PHRASE-AWARE POPOVER
+============================================================================ */
+function tokenizePlain(text) {
+  return text.replace(/([A-Za-z][A-Za-z'-]*)/g, m => `<span class="word-token" data-word="${m.replace(/"/g, "&quot;")}">${m}</span>`);
+}
+function tokenizeHtml(html) {
+  return html.split(/(<[^>]+>)/g).map(part => part.startsWith("<") ? part : tokenizePlain(part)).join("");
+}
+
+function showWordPopup(wordRaw, contextText, clientX, clientY) {
+  const info = lookupWord(wordRaw);
+  if (!info) return;
+  currentPopupWord = info.word;
+  speakText(info.word);
+
+  const popup = document.getElementById("wordPopup");
+  document.getElementById("popWord").textContent = info.word;
+  document.getElementById("popPos").textContent = info.entry[1] || "";
+  document.getElementById("popIpa").textContent = info.entry[0] || "";
+  document.getElementById("popVn").textContent = info.entry[2] || "";
+
+  const noteEl = document.getElementById("popNote");
+  if (info.root) {
+    noteEl.textContent = `Root word: "${info.root}"`;
+    noteEl.classList.remove("hidden");
+  } else {
+    noteEl.classList.add("hidden");
+  }
+
+  // Phrase detection
+  const matchedPhrase = findMatchingPhrase(contextText, info.word);
+  const phBox = document.getElementById("popPhraseBox");
+  if (matchedPhrase) {
+    currentPopupPhrase = matchedPhrase.p;
+    document.getElementById("popPhraseText").textContent = matchedPhrase.p;
+    document.getElementById("popPhraseIpa").textContent = matchedPhrase.ipa;
+    document.getElementById("popPhraseVn").textContent = matchedPhrase.vn;
+    phBox.classList.remove("hidden");
+  } else {
+    currentPopupPhrase = "";
+    phBox.classList.add("hidden");
+  }
+
+  popup.classList.remove("hidden");
+  const pw = popup.offsetWidth || 300;
+  const ph = popup.offsetHeight || 160;
+  let left = clientX + 12, top = clientY + 14;
+  if (left + pw > window.innerWidth - 12) left = Math.max(12, window.innerWidth - pw - 12);
+  if (top + ph > window.innerHeight - 12) top = Math.max(12, clientY - ph - 12);
+  popup.style.left = left + "px";
+  popup.style.top = top + "px";
+}
+
+document.addEventListener("click", (e) => {
+  const token = e.target.closest(".word-token");
+  if (token && wordLookupMode) {
+    e.stopPropagation();
+    const container = token.closest("p, td, div.option-card, div.q-prompt, div.passage-box, li") || document.body;
+    showWordPopup(token.dataset.word || token.textContent, container.textContent || "", e.clientX, e.clientY);
+    return;
+  }
+  const popup = document.getElementById("wordPopup");
+  if (!popup.contains(e.target)) popup.classList.add("hidden");
+});
+
+document.getElementById("popCloseBtn").addEventListener("click", () => document.getElementById("wordPopup").classList.add("hidden"));
+document.getElementById("popSpeakBtn").addEventListener("click", () => { if (currentPopupWord) speakText(currentPopupWord); });
+document.getElementById("popSpeakPhraseBtn").addEventListener("click", () => { if (currentPopupPhrase) speakText(currentPopupPhrase); });
+
+document.getElementById("wordModeBtn").addEventListener("click", () => {
+  wordLookupMode = !wordLookupMode;
+  const btn = document.getElementById("wordModeBtn"), dot = document.getElementById("wordModeDot"), lbl = document.getElementById("wordModeLabel");
+  if (wordLookupMode) {
+    document.body.classList.remove("word-lookup-off");
+    btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100";
+    dot.className = "w-2 h-2 rounded-full bg-amber-500";
+    lbl.textContent = "Word Click: ON";
+    showToast("👆 Word Click ON — Click any word for en-GB Audio + IPA + VN + Phrase!");
+  } else {
+    document.body.classList.add("word-lookup-off");
+    btn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all shadow-sm bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200";
+    dot.className = "w-2 h-2 rounded-full bg-slate-400";
+    lbl.textContent = "Word Click: OFF";
+    document.getElementById("wordPopup").classList.add("hidden");
+    showToast("✅ Answer Focus Mode ON.");
+  }
+});
+
+document.getElementById("sfxBtn").addEventListener("click", () => {
+  sfxEnabled = !sfxEnabled;
+  document.getElementById("sfxBtn").textContent = sfxEnabled ? "🔊 SFX" : "🔇 Mute";
+});
+
+const sidebar = document.getElementById("sidebar"), backdrop = document.getElementById("sidebarBackdrop");
+document.getElementById("mobileMenuBtn").addEventListener("click", () => { sidebar.classList.remove("-translate-x-full"); backdrop.classList.remove("hidden"); });
+function closeSidebar() { sidebar.classList.add("-translate-x-full"); backdrop.classList.add("hidden"); }
+document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
+backdrop.addEventListener("click", closeSidebar);
+
+/* ============================================================================
+   8. RENDERERS
+============================================================================ */
+function updateStatsUI() {
+  document.getElementById("xpCount").textContent = xp;
+  document.getElementById("streakCount").textContent = streak;
+  let total = 0, correct = 0;
+  SECTIONS.forEach(s => { const st = getSectionStats(s); total += st.total; correct += st.correct; });
+  document.getElementById("overallCorrect").textContent = correct;
+  document.getElementById("overallTotal").textContent = total;
+}
+
+function renderSidebar() {
+  document.getElementById("navList").innerHTML = SECTIONS.map(sec => {
+    const isActive = sec.id === activeSectionId;
+    const stats = getSectionStats(sec);
+    const pct = stats.total > 0 ? Math.round((stats.answered / stats.total) * 100) : 0;
+    return `
+      <button onclick="switchSection('${sec.id}')" class="w-full text-left p-2.5 rounded-xl border transition-all flex items-center gap-2.5 ${isActive ? "bg-indigo-600 text-white border-indigo-600 shadow-md" : "bg-slate-50/80 hover:bg-indigo-50 text-slate-800 border-slate-200/80"}">
+        <span class="text-lg shrink-0">${sec.icon}</span>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold truncate">${sec.title}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${isActive ? "bg-white/25 text-white" : "bg-white text-slate-600 border border-slate-200"}">${sec.isTheory ? sec.badge : `${stats.correct}/${stats.total}`}</span>
+          </div>
+          ${sec.isTheory ? `<div class="text-[10px] ${isActive ? "text-indigo-100" : "text-slate-400"} mt-0.5 truncate">IPA · 34 Words · Grammar</div>` : `
+            <div class="w-full h-1.5 rounded-full ${isActive ? "bg-white/25" : "bg-slate-200"} mt-1.5 overflow-hidden">
+              <div class="h-full rounded-full ${isActive ? "bg-amber-300" : "bg-teal-500"}" style="width:${pct}%"></div>
+            </div>
+          `}
+        </div>
+      </button>
+    `;
+  }).join("");
+}
+
+function renderTheoryHub() {
+  const vocabRows = THEORY_VOCAB.map((v, i) => `
+    <tr class="border-b border-slate-100 hover:bg-indigo-50/40 transition">
+      <td class="py-2 px-3 text-xs font-bold text-slate-400">${i + 1}</td>
+      <td class="py-2 px-3 text-sm font-bold text-slate-800">${tokenizePlain(v[0])}</td>
+      <td class="py-2 px-3 text-xs font-mono text-indigo-600">${v[1]}</td>
+      <td class="py-2 px-3 text-xs text-slate-700">${v[2]}</td>
+    </tr>
+  `).join("");
+
+  return `
+    <!-- PRONUNCIATION -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-rose-100 shadow-sm p-4 space-y-2 text-xs text-slate-700 leading-relaxed">
+        <h3 class="font-extrabold text-sm sm:text-base text-rose-700">1. Âm /ɪ/ (short sound) — ship, chick, click, Nick</h3>
+        <p>• <b>“-age”</b> (danh từ 2 âm tiết): ${tokenizePlain("village, cottage")}</p>
+        <p>• Tiền tố <b>“be-, de-, re-”</b>: ${tokenizePlain("begin, become")}</p>
+        <p>• <b>“i + phụ âm”</b>: ${tokenizePlain("win, miss")}</p>
+        <p>• <b>“ui”</b>: ${tokenizePlain("build, guilt")}</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-teal-100 shadow-sm p-4 space-y-2 text-xs text-slate-700 leading-relaxed">
+        <h3 class="font-extrabold text-sm sm:text-base text-teal-700">2. Âm /iː/ (long sound) — sheep, meet, seat, neat</h3>
+        <p>• <b>“e + phụ âm + e”</b>: ${tokenizePlain("scene, complete")}</p>
+        <p>• <b>“ea”</b>: ${tokenizePlain("tea, meal")}</p>
+        <p>• <b>“ee”</b>: ${tokenizePlain("three, see")}</p>
+        <p>• <b>“ei”</b>: ${tokenizePlain("receive, ceiling")}</p>
+        <p>• <b>“ie”</b>: ${tokenizePlain("grief, chief")}</p>
+      </div>
+    </div>
+
+    <!-- VOCABULARY TABLE -->
+    <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-teal-500 text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-sm sm:text-base">Vocabulary (34 entries)</h3>
+        <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full font-semibold">Click any word!</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <th class="py-2 px-3">#</th><th class="py-2 px-3">Word</th><th class="py-2 px-3">IPA (UK)</th><th class="py-2 px-3">Vietnamese Meaning</th>
+            </tr>
+          </thead>
+          <tbody>${vocabRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GRAMMAR RULES -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-violet-100 shadow-sm p-4 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+        <h3 class="font-extrabold text-sm sm:text-base text-violet-800">Comparative Adjectives (So sánh hơn)</h3>
+        <p>• <b>Short adj:</b> <code class="bg-violet-50 px-1.5 py-0.5 rounded font-bold text-violet-700">S + V + adj-er + than + N/Pron</code></p>
+        <p>• <b>Long adj:</b> <code class="bg-violet-50 px-1.5 py-0.5 rounded font-bold text-violet-700">S + V + more + adj + than + N/Pron</code></p>
+        <p>• <b>2-syllable ending in -y, -le, -ow, -er, -et:</b> happy → happier, narrow → narrower, clever → cleverer, gentle → gentler.</p>
+        <p>• <b>Always use “more”:</b> -ful/-less/-ing/-ed, afraid, famous, modern, nervous, recent...</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-amber-100 shadow-sm p-4 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+        <h3 class="font-extrabold text-sm sm:text-base text-amber-800">Irregulars &amp; Spelling Rules</h3>
+        <p>• <b>good/well → better</b> · <b>bad/badly → worse</b> · <b>much/many → more</b></p>
+        <p>• <b>little → less</b> · <b>far → farther/further</b> · <b>old → older/elder</b></p>
+        <p>• <b>older vs elder:</b> Luôn dùng <i>older than</i>; <i>elder</i> chỉ dùng cho thành viên cùng gia đình (không đi với <i>than</i>).</p>
+        <p>• <b>Spelling:</b> nice → nicer · happy → happier · hot → hotter · big → bigger.</p>
+      </div>
+    </div>
+  `;
+}
+
+function renderQuestionCard(q) {
+  const st = state[q.id] || { selected: null, checked: false, correct: false };
+  const promptHtml = q.htmlPrompt ? tokenizeHtml(q.prompt) : tokenizePlain(q.prompt).replace(/\n/g, "<br>");
+
+  let bodyHtml = "";
+  if (q.type === "mcq") {
+    const letters = ["A", "B", "C", "D"];
+    bodyHtml = `<div class="grid grid-cols-1 ${q.options.length === 2 ? "grid-cols-2" : "sm:grid-cols-2"} gap-2.5 mt-3">
+      ${q.options.map((opt, idx) => {
+        const isSelected = st.selected === idx;
+        let cardCls = "border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40";
+        let badgeCls = "bg-slate-100 text-slate-700";
+        if (st.checked) {
+          if (idx === q.answer) { cardCls = "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-400"; badgeCls = "bg-emerald-600 text-white"; }
+          else if (isSelected) { cardCls = "border-rose-400 bg-rose-50 ring-1 ring-rose-300"; badgeCls = "bg-rose-600 text-white"; }
+          else { cardCls = "border-slate-100 bg-slate-50 opacity-70"; }
+        } else if (isSelected) {
+          cardCls = "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-300"; badgeCls = "bg-indigo-600 text-white";
+        }
+        const optContent = opt.includes("<") ? tokenizeHtml(opt) : tokenizePlain(opt);
+        return `
+          <div onclick="selectOption('${q.id}', ${idx})" class="option-card cursor-pointer rounded-xl border p-2.5 flex items-center gap-2.5 ${cardCls}">
+            <button type="button" onclick="event.stopPropagation(); selectOption('${q.id}', ${idx})" class="w-8 h-8 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 transition ${badgeCls}">${letters[idx]}</button>
+            <div class="text-sm text-slate-800 font-medium leading-snug flex-1">${optContent}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>`;
+  } else {
+    const val = st.selected || "";
+    const inputCls = st.checked
+      ? (st.correct ? "border-emerald-500 bg-emerald-50 text-emerald-900" : "border-rose-400 bg-rose-50 text-rose-900")
+      : "border-slate-300 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200";
+    bodyHtml = `
+      <div class="mt-3">
+        <input type="text" id="inp_${q.id}" value="${val.replace(/"/g, "&quot;")}" ${st.checked ? "disabled" : ""}
+          oninput="setFillValue('${q.id}', this.value)"
+          onkeydown="if(event.key==='Enter') checkAnswer('${q.id}')"
+          placeholder="Type your answer..."
+          class="w-full px-3.5 py-2 rounded-xl border text-sm font-medium outline-none transition ${inputCls}" />
+      </div>
+    `;
+  }
+
+  const footerHtml = !st.checked
+    ? `<div class="mt-3 flex justify-end"><button onclick="checkAnswer('${q.id}')" class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-bold shadow-sm hover:opacity-95 active:scale-95 transition">Check Answer ✓</button></div>`
+    : `<div class="mt-3 p-3 rounded-xl border text-xs leading-relaxed ${st.correct ? "bg-emerald-50 border-emerald-200 text-emerald-950" : "bg-rose-50 border-rose-200 text-rose-950"}">
+         <div class="flex items-center justify-between mb-1">
+           <span class="font-extrabold text-sm">${st.correct ? "🎉 Chính xác! (+10 XP)" : "❌ Chưa đúng rồi!"}</span>
+           <button onclick="retryQuestion('${q.id}')" class="text-[11px] font-bold underline opacity-75 hover:opacity-100">Try again</button>
+         </div>
+         <div>${q.why}</div>
+       </div>`;
+
+  return `
+    <div id="card_${q.id}" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 hover:shadow-md transition">
+      <div class="q-prompt text-sm sm:text-[15px] font-semibold text-slate-800 leading-relaxed">${promptHtml}</div>
+      ${bodyHtml}
+      ${footerHtml}
+    </div>
+  `;
+}
+
+function renderSection() {
+  const sec = SECTIONS.find(s => s.id === activeSectionId);
+  const stats = getSectionStats(sec);
+  document.getElementById("sectionHeader").innerHTML = `
+    <div class="bg-white rounded-2xl border border-indigo-100 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-100 to-teal-100 flex items-center justify-center text-2xl shrink-0">${sec.icon}</div>
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">${sec.title}</h2>
+          <p class="text-xs text-slate-500">${sec.description}</p>
+        </div>
+      </div>
+      ${!sec.isTheory ? `
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">Score: ${stats.correct} / ${stats.total}</div>
+          <button onclick="resetSection('${sec.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">↺ Reset</button>
+        </div>
+      ` : ""}
+    </div>
+  `;
+  const area = document.getElementById("contentArea");
+  if (sec.isTheory) { area.innerHTML = renderTheoryHub(); return; }
+
+  area.innerHTML = sec.groups.map(grp => `
+    <div class="space-y-3">
+      <div class="flex items-center gap-2 pt-2">
+        <span class="w-2 h-6 rounded-full bg-gradient-to-b from-indigo-500 to-teal-500"></span>
+        <h3 class="font-extrabold text-sm sm:text-base text-slate-800">${grp.title}</h3>
+      </div>
+      ${grp.passage ? `
+        <div class="passage-box bg-amber-50/70 border border-amber-200 rounded-2xl p-4 sm:p-5 text-sm leading-7 text-slate-800 shadow-inner whitespace-pre-line">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 mb-2">📄 Reading Passage (Click any word for en-GB audio &amp; phrase meaning)</div>
+          ${tokenizePlain(grp.passage)}
+        </div>
+      ` : ""}
+      <div class="space-y-3">${grp.questions.map(q => renderQuestionCard(q)).join("")}</div>
+    </div>
+  `).join("");
+}
+
+/* ============================================================================
+   9. INTERACTIONS
+============================================================================ */
+function switchSection(id) {
+  activeSectionId = id;
+  closeSidebar();
+  renderSidebar();
+  renderSection();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function findQuestion(qid) {
+  for (const s of SECTIONS) for (const g of (s.groups || [])) {
+    const q = g.questions.find(x => x.id === qid);
+    if (q) return q;
+  }
+  return null;
+}
+function selectOption(qid, idx) {
+  const st = state[qid] || { selected: null, checked: false, correct: false };
+  if (st.checked) return;
+  state[qid] = { ...st, selected: idx };
+  const q = findQuestion(qid), card = document.getElementById("card_" + qid);
+  if (card && q) card.outerHTML = renderQuestionCard(q);
+}
+function setFillValue(qid, val) {
+  const st = state[qid] || { selected: "", checked: false, correct: false };
+  state[qid] = { ...st, selected: val };
+}
+function checkAnswer(qid) {
+  const q = findQuestion(qid);
+  if (!q) return;
+  const st = state[qid];
+  if (!st || st.selected === null || st.selected === "") { showToast("⚠️ Please select or enter an answer first!"); return; }
+  let isCorrect = false;
+  if (q.type === "mcq") isCorrect = st.selected === q.answer;
+  else {
+    const userNorm = String(st.selected).trim().toLowerCase().replace(/[.,!?]+$/g, "").replace(/\s+/g, " ");
+    isCorrect = q.answer.some(a => a.toLowerCase().replace(/[.,!?]+$/g, "").replace(/\s+/g, " ") === userNorm);
+  }
+  state[qid] = { ...st, checked: true, correct: isCorrect };
+  if (isCorrect) {
+    xp += 10; streak += 1; playSfx("correct");
+    const sb = document.getElementById("streakBadge");
+    sb.classList.remove("streak-pop"); void sb.offsetWidth; sb.classList.add("streak-pop");
+  } else { streak = 0; playSfx("wrong"); }
+  updateStatsUI(); renderSidebar();
+  const card = document.getElementById("card_" + qid);
+  if (card) card.outerHTML = renderQuestionCard(q);
+}
+function retryQuestion(qid) {
+  delete state[qid];
+  updateStatsUI(); renderSidebar();
+  const q = findQuestion(qid), card = document.getElementById("card_" + qid);
+  if (card && q) card.outerHTML = renderQuestionCard(q);
+}
+function resetSection(secId) {
+  const sec = SECTIONS.find(s => s.id === secId);
+  if (!sec || !sec.groups) return;
+  sec.groups.forEach(g => g.questions.forEach(q => delete state[q.id]));
+  updateStatsUI(); renderSidebar(); renderSection();
+  showToast(`↺ Reset ${sec.title}!`);
+}
+
+window.onload = function () {
+  updateStatsUI();
+  renderSidebar();
+  renderSection();
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+};
+</script>
+</body>
+</html>
